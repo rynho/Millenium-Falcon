@@ -1,1 +1,136 @@
-
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Trackball Ace WebHID Studio</title>
+    <style>
+      body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; max-width: 780px; margin: 20px auto; padding: 0 16px; }
+      .card { background: #1e293b; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+      .row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+      button { background: #2563eb; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+      button:disabled { background: #475569; cursor: not-allowed; }
+      select, input[type="range"], input[type="number"], input[type="text"], textarea { background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 6px; padding: 5px; }
+      .badge-reboot { display: none; background: #dc2626; color: #fff; font-size: 11px; font-weight: bold; padding: 1px 6px; border-radius: 10px; margin-left: 6px; }
+      .badge-reboot.active { display: inline-block; }
+      #layerTabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    </style>
+  </head>
+  <body>
+    <div class="card row" style="position:sticky;top:10px;z-index:100">
+      <div><h2 style="margin:0">Trackball Ace Studio</h2><small id="statusTxt">Disconnected</small></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="connectBtn">Connect Trackball</button>
+        <button id="saveBtn" style="display:none" disabled>Save &amp; Reboot</button>
+        <button id="rebootBtn" style="display:none;background:#475569">Reboot</button>
+        <button id="factoryBtn" style="display:none;background:#991b1b">Restore Factory</button>
+      </div>
+    </div>
+    
+    <!-- Card 1 -->
+    <div class="card">
+      <h3 style="margin-top:0">1. Boot &amp; USB Settings</h3>
+      <div id="bootControls"></div>
+      <details style="border-top:1px solid #334155;padding-top:8px;margin-top:8px">
+        <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#e2e8f0">Boot &amp; USB Protocol Guide</summary>
+        <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">
+          <b>CPI:</b> Optical sensor resolution (default <code>1200</code>; applies immediately).<br>
+          <b>Polling Rate:</b> USB report interval — <code>125 Hz</code> (8 ms, default) or <code>1000 Hz</code> (1 ms) [Reboot required].<br>
+          <b>Multi-Axis:</b> <code>Standard</code> (native HID Multi-Axis, default) or <code>SpaceMouse</code> (emulates VID <code>0x256F</code> / PID <code>0xC635</code>) [Reboot required].<br>
+          <b>Scroll Mode:</b> <code>Hi-Resolution (120x)</code> (smooth sub-notch scrolling, default) or <code>Legacy (1x)</code> [Reboot required].
+        </div>
+      </details>
+    </div>
+    
+    <!-- Card 2 -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0">2. Motion &amp; Scroll Tuning</h3>
+        <button id="defMotionBtn" style="background:#991b1b;color:#fff;font-size:11px;padding:4px 10px">Default</button>
+      </div>
+      <div id="tuneControls"></div>
+      <details style="border-top:1px solid #334155;padding-top:8px;margin-top:8px">
+        <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#e2e8f0">Motion, Blend &amp; 6DOF Guide</summary>
+        <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">
+          <b>Ring Step (10–240):</b> High-res wheel ticks per scroll ring notch (default <code>60</code>).<br>
+          <b>Twist Gain (20–500):</b> Sensitivity of Z-axis ball twist scrolling when Twist Scroll is enabled (default <code>210</code>).<br>
+          <b>Blend Ratio (Start / Cursor Zero / Scroll Full):</b> Controls smooth transition from pointer movement to twist scroll (defaults <code>10</code> / <code>18</code> / <code>20</code>).<br>
+          <b>6DOF Axis Matrix &amp; Ring Channel:</b> Maps ball axes to <code>Rx/Ry/Rz</code> (Orbit) and <code>Tx/Ty/Tz</code> (Pan), plus additive Scroll Ring output onto any 6DOF axis.
+        </div>
+      </details>
+    </div>
+    
+    <!-- Card 3 -->
+    <div class="card">
+      <div class="row" style="margin-bottom:10px"><h3 style="margin:0">3. Sensor Tuning</h3><button id="benchBtn" disabled>Enter</button></div>
+      <div id="telemetryBox"></div>
+      <div id="ledControls"></div>
+      <details style="border-top:1px solid #334155;padding-top:8px;margin-top:8px">
+        <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#e2e8f0">Tuning Bench Shortcuts &amp; PAW3805 Targets</summary>
+        <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">
+          <b>Tuning Bench Shortcuts</b> (CapsLock &amp; Shift safe):<br>
+          &bull; <b>11a</b> / <b>12b</b> / <b>14.</b> &rarr; Set Sensor A, Sensor B, or Both directly (1–25);<br>
+          &bull; <b>a+</b> / <b>a-</b> &rarr; Step Sensor A up/down by 1 (same for <b>b+</b>/<b>b-</b>, or <b>.+</b>/<b>.-</b>/<b>+</b>/<b>-</b> for Both);<br>
+          &bull; <b>s</b> &rarr; Toggle Sleep 1/2/3; <b>Esc</b> &rarr; Exit.<br><br>
+          <b>Ideal PAW3805 Targets:</b> Step <code>10–18</code> | Avg <code>60–110</code> | IQ <code>&gt;40</code> | Shut <code>10–60&micro;s</code> | OVF <code>0</code>.
+        </div>
+      </details>
+    </div>
+    
+    <!-- Card 4 -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0">4. Unified Layer &amp; Rule Studio</h3>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span id="rulePoolBadge" style="font-size:12px;color:#94a3b8">0 / 128 Rules</span>
+          <button id="defLayerBtn" style="background:#991b1b;color:#fff;font-size:11px;padding:4px 10px">Default</button>
+        </div>
+      </div>
+      <div id="perfBanner" style="font-size:12px;color:#38bdf8;background:#0f172a;padding:6px 10px;border-radius:6px;margin-bottom:10px"></div>
+      <div id="layerTabs"></div>
+      <div id="layerOpts" style="margin-bottom:10px"></div>
+      <div id="ruleList" style="margin-bottom:12px"></div>
+      <div id="ruleBuilder" style="border-top:1px solid #334155;padding-top:10px"></div>
+      
+      <details style="border-top:1px solid #334155;padding-top:8px;margin-top:8px">
+        <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#e2e8f0">EventTape &amp; Analog Stroke Timing</summary>
+        <div id="timingControls" style="margin-top:10px"></div>
+        <div style="font-size:12px;color:#94a3b8;margin-top:8px;padding-top:8px;border-top:1px solid #1e293b;line-height:1.5">
+          <b>Tap Max Cutoff (50–500 ms):</b> Max press duration for a Tap vs. Immediate Hold (default <code>180 ms</code>).<br>
+          <b>Multi-Tap Gap (50–500 ms):</b> Max pause between clicks for 2-Tap / 3-Tap / Tap+Hold (default <code>200 ms</code>).<br>
+          <b>Analog Axis Stroke Window (50–1000 ms):</b> Cooldown/settle window defining one discrete stroke on Ball X/Y/Twist/Ring (default <code>180 ms</code>).
+        </div>
+      </details>
+      
+      <details style="border-top:1px solid #334155;padding-top:8px;margin-top:8px">
+        <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#e2e8f0">Unified Lifecycle &amp; Action Guide</summary>
+        <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">
+          <b>Trigger Lifecycles:</b> <code>Pulse</code> (one-shot), <code>Toggle</code> (flip ON/OFF), <code>Hold</code> (active while held — supports Immediate, Ball Move, Ring Move, or After 1/2-Tap), <code>One-Shot</code> (arms for next single action).<br>
+          <b>Analog Axis Stroke:</b> Flicking <code>Ball X</code>, <code>Ball Y</code>, <code>Ball Twist</code>, or <code>Scroll Ring</code> past Threshold fires any rule or Macro.<br>
+          <b>Mode Flags:</b> Toggle or Hold <code>6DOF Pan</code>, <code>Twist Scroll</code>, or <code>Precision Slow (0.5x)</code> on any layer.
+        </div>
+      </details>
+    </div>
+    
+    <!-- Card 5 -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0">5. Macro &amp; Unicode Article Studio</h3>
+        <span id="macroHeapBadge" style="font-size:12px;color:#38bdf8">0 / 3,072 bytes used (3,072 left)</span>
+      </div>
+      <div id="macroStudio"></div>
+      <details style="border-top:1px solid #334155;padding-top:8px;margin-top:8px">
+        <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#e2e8f0">Unicode &amp; AutoHotkey-Lite Script Syntax</summary>
+        <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">
+          <b>Literal Unicode Text (Checked):</b> Types any UTF-8 text, punctuation, accents, CJK, or symbols verbatim.<br>
+          <b>AHK-Lite Script Mode (Unchecked):</b> Plain text types normally, while inline <code>{...}</code> commands execute exact HID events:<br>
+          &bull; <b>Delays:</b> <code>{Wait 250}</code> or <code>{Sleep 50}</code> (exact milliseconds)<br>
+          &bull; <b>Key Combos:</b> <code>{Ctrl+C}</code>, <code>{Ctrl+Shift+Z}</code>, <code>{Alt+Tab}</code>, <code>{Win+D}</code>, <code>{Enter}</code>, <code>{Tab}</code>, <code>{Esc}</code>, <code>{F1}..{F12}</code>, <code>{Up}</code>, <code>{Down}</code>, <code>{Left}</code>, <code>{Right}</code><br>
+          &bull; <b>Hold / Release:</b> <code>{Shift Down}</code>, <code>{Shift Up}</code>, <code>{Ctrl Down}</code>, <code>{Ctrl Up}</code>, <code>{Alt Down}</code>, <code>{Alt Up}</code><br>
+          &bull; <b>Mouse Clicks:</b> <code>{Click}</code>, <code>{RightClick}</code>, <code>{MiddleClick}</code>, <code>{LButton Down}</code>, <code>{LButton Up}</code>
+        </div>
+      </details>
+    </div>
+    
+    <script src="app.js"></script>
+  </body>
+</html>
