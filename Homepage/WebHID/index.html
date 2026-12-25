@@ -1,1 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Millenium Falcon</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #121212; color: #e0e0e0; padding: 24px; }
+  .card { background: #1e1e1e; max-width: 640px; margin: 0 auto 20px; padding: 22px; border-radius: 12px; }
+  .card h3 {margin: 0 0 10px 0; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 12px 0; }
+  label { font-weight: 600; color: #bbb; font-size: 14px; }
+  select, input[type="range"], input[type="text"] { background: #2a2a2a; border: 1px solid #444; color: #fff; padding: 8px; border-radius: 6px; }
+  button { background: #007bff; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+  button.save { background: #28a745; width: 100%; margin-top: 12px; }
+  button.warn { background: #d9534f; }
+  .badge-reboot { display: none; background: #dc3545; color: #fff; font-weight: 800; padding: 1px 7px; border-radius: 99px; font-size: 12px; margin-left: 6px; }
+  .badge-reboot.active { display: inline-block; }
+  .telemetry { font-family: monospace; background: #141414; padding: 10px; border-radius: 6px; font-size: 13px; color: #7ce38b; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Millenium Falcon</h2>
+  <div style="display:flex;align-items:center;gap:8px">
+    <button id="connectBtn">Connect Trackball</button>
+    <span id="statusTxt" style="font-size:12px;color:#94a3b8">Disconnected</span>
+    <button id="rebootBtn" style="display:none;margin-left:auto;background:#d97706;color:#fff;font-size:11px;padding:4px 8px">Reboot</button>
+    <button id="factoryBtn" style="display:none;background:#991b1b;color:#fff;font-size:11px;padding:4px 8px">Restore Factory</button>
+  </div>
+  <button id="saveBtn" class="save" disabled>Save &amp; Reboot</button>
+</div>
 
+<div class="card">
+  <div class="header-row" style="margin-bottom:6px">
+    <h3>1. Boot & USB Settings</h3>
+  </div>
+  <div id="bootControls"></div>
+  <details style="border-top:1px solid #334155;padding-top:8px;margin-top:8px">
+    <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#e2e8f0">Boot &amp; USB Protocol Guide</summary>
+    <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">
+      <b>CPI:</b> Optical sensor resolution (default <code>1200</code>; applies immediately without reboot).<br>
+      <b>Polling Rate:</b> USB report interval — <code>125 Hz</code> (8 ms, default) or <code>1000 Hz</code> (1 ms) [Reboot required].<br>
+      <b>Multi-Axis:</b> <code>Standard</code> (native HID Multi-Axis for Blender/FreeCAD, default) or <code>SpaceMouse</code> (emulates VID <code>0x256F</code> / PID <code>0xC635</code> for 3DxWare / Fusion 360) [Reboot required].<br>
+      <b>Scroll Mode:</b> <code>Hi-Resolution (120x)</code> (smooth sub-notch scrolling, default) or <code>Legacy (1x)</code> (1 notch = 1 click) [Reboot required].
+    </div>
+  </details>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <h3 style="margin:0">2. Motion &amp; Scroll Tuning</h3>
+    <button id="defMotionBtn" style="background:#991b1b;color:#fff;font-size:11px;padding:4px 10px">Default</button>
+  </div>
+  <div id="tuneControls"></div>
+  <details style="border-top:1px solid #334155;padding-top:8px;margin-top:8px">
+    <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#e2e8f0">Motion, Blend &amp; 6DOF Guide</summary>
+    <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">
+      <b>Ring Step (10–240):</b> High-res wheel ticks per scroll ring notch (default <code>60</code>; higher = faster scroll).<br>
+      <b>Twist Gain (20–500):</b> Sensitivity of Z-axis ball twist scrolling in Mouse mode (default <code>210</code>).<br>
+      <b>Start (5–25):</b> Twist-to-cursor ratio (&times;10) where twist scroll starts engaging (default <code>10</code> = 1.0).<br>
+      <b>Cursor Zero (8–30):</b> Ratio (&times;10) where cursor movement fades to 0% so pure twist never drifts the pointer (default <code>18</code> = 1.8).<br>
+      <b>Scroll Full (10–35):</b> Ratio (&times;10) where twist scroll reaches 100% speed (default <code>20</code> = 2.0).<br>
+      <b>Rotation (Orbit) &amp; Translation (Hold Pan):</b> Map any ball axis (<code>Ball L/R</code>, <code>Ball U/D</code>, <code>Ball Twist</code>) to <code>Rx/Ry/Rz</code> (active normally) or <code>Tx/Ty/Tz</code> (active while holding the 6DOF Pan modifier, e.g. <code>C</code>). Check <code>Inv</code> to reverse direction; adjust <code>Gain (1–40)</code> per axis (default <code>12</code>) or use <code>- / + Scale All Axis</code>.<br>
+      <b>Scroll Ring 6DOF Channel:</b> Adds scroll ring rotation directly onto any chosen 6DOF axis at all times (default <code>Ty</code>, intensity <code>1</code>).
+    </div>
+  </details>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <h3 style="margin:0">3. Sensor Tuning</h3>
+    <button id="benchBtn" disabled>Enter</button>
+  </div>
+  <div style="font-size:12px;color:#94a3b8;margin-bottom:8px">Cursor will freeze so you can roll the ball.</div>
+  <div id="telemetryBox">Awaiting Tuning Bench...</div>
+  <div id="ledControls"></div>
+  <details style="border-top:1px solid #334155;padding-top:8px;margin-top:8px">
+    <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#e2e8f0">Tuning Bench Shortcuts &amp; PAW3805 Targets</summary>
+    <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">
+      &bull; <b>Step:</b> 1–25 (IR LED Current, default 12 — lower saves power &amp; prevents saturation)<br><br>
+      <b>Tuning Bench Shortcuts</b>:<br>
+      &bull; <b>11a</b> / <b>12b</b> / <b>14.</b> &rarr; Set Sensor A (ending in "a"), Sensor B (ending in "b"), or Both directly (ending in ".").<br>
+      &bull; <b>a+</b> / <b>a-</b> &rarr; Step Sensor A up/down by 1 (same for <b>b+</b>/<b>b-</b>, or <b>.+</b>/<b>.-</b> for Both);<br>
+      &nbsp; Subsequent <b>+</b>/<b>-</b> may omit leading "a","b" or ".".<br>
+      &bull; <b>s</b> &rarr; Toggle Sleep 1/2/3.<br>
+      &bull; <b>Esc</b> &rarr; Exit.<br><br>
+      <b>Ideal PAW3805 Targets</b> (while rolling ball):<br>
+      &bull; <b>Avg:</b> 60–110 (Brightness — &lt;50 too dim, &gt;130 saturated)<br>
+      &bull; <b>IQ:</b> &gt; 40 (Image Quality — higher is better)<br>
+      &bull; <b>Shut:</b> 10–60&micro;s (Exposure — higher indicates low tracking stress)<br>
+      &bull; <b>OVF:</b> 0 (Overflow — 0 means no sensor clipping)<br>
+      &bull; <b>Sleep:</b> OFF while tuning, ON for normal idle power saving.
+    </div>
+  </details>
+</div>
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+  <h3 style="margin:0">4. Button Layers &amp; Rule Engine</h3>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span id="rulePoolBadge" style="font-size:12px;color:#94a3b8">0 / 128 Rules</span>
+      <button id="defLayerBtn" style="background:#991b1b;color:#fff;font-size:11px;padding:4px 10px">Default</button>
+    </div>
+  </div>
+  <div id="perfBanner" style="font-size:12px;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:8px 10px;margin-bottom:10px;color:#cbd5e1"></div>
+  <div id="layerTabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+  <div id="layerOpts" style="margin-bottom:10px"></div>
+  <div id="ruleList" style="margin-bottom:12px"></div>
+  <div id="ruleBuilder" style="border-top:1px solid #334155;padding-top:10px;margin-bottom:10px"></div>
+  <details style="border-top:1px solid #334155;padding-top:8px">
+    <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#e2e8f0">EventTape Timing &amp; Drag Thresholds</summary>
+    <div id="timingControls" style="margin-top:10px"></div>
+  </details>
+  <details style="border-top:1px solid #334155;padding-top:8px;margin-top:8px">
+    <summary style="cursor:pointer;font-size:13px;font-weight:600;color:#e2e8f0">Button Layout &amp; Rule Builder Guide</summary>
+    <div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5">
+      <b>Physical Buttons:</b> <code>A</code> = Lower-Left, <code>B</code> = Lower-Right, <code>C</code> = Upper-Right, <code>D</code> = Upper-Left.<br>
+      <b>Trigger Patterns:</b><br>
+      &bull; <b>Single / Chord:</b> 1–3 taps or <b>Hold Tier 1..N</b> (onboard blue LED blinks at each tier boundary).<br>
+      &bull; <b>Modifier + Trigger(s):</b> Hold 1 or 2 modifier buttons while tapping 1 or 2 trigger buttons (<code>T1</code>, <code>T2</code>).<br>
+      &bull; <b>Ball Drag / Ring Drag:</b> Hold button(s) and roll the ball or turn the ring (supports <code>Immediate Hold</code>, <code>After 1-Tap</code>, or <code>After 2-Tap</code>).<br>
+      <b>Editing &amp; Priority:</b> Click any rule row to load and update it below. Higher <code>[P:xx]</code> wins on boundary ties.
+    </div>
+    <div style="font-size:12px;color:#94a3b8;margin-top:8px;padding-top:8px;border-top:1px solid #1e293b;line-height:1.5">
+      <b>Debounce (1–50 ms):</b> Contact bounce filter time (default <code>15 ms</code>).<br>
+      <b>Multi-Tap Gap (50–500 ms):</b> Max pause between clicks for 2-Tap, 3-Tap, or Tap+Drag (default <code>200 ms</code>).<br>
+      <b>Drag Deadband (1–30 counts):</b> Ball movement needed while holding a button to engage Ball Drag (default <code>3</code>).<br>
+      <b>Max Hold Tiers (1–16):</b> Maximum timed-hold steps (default <code>3</code>).<br>
+      <b>Hold Start Tier 1 (200–3000 ms):</b> Hold duration to reach Tier 1, signaled by the 1st blue LED blink (default <code>1000 ms</code>).<br>
+      <b>Hold Tier Step (200–2000 ms):</b> Extra hold time per additional tier (default <code>800 ms</code>).<br>
+      <b>Chord Engage Window (10–150 ms):</b> Max press timing skew allowed for simultaneous Chords &amp; Dual-Modifiers (default <code>45 ms</code>).<br>
+      <b>Chord Release Window (10–200 ms):</b> Max release skew allowed when lifting a Chord or Modifier combo (default <code>60 ms</code>).
+    </div>
+  </details>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
