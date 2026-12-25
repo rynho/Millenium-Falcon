@@ -1,4 +1,4 @@
-# [Millenium Falcon](ttps://rynho.github.io/Millenium-Falcon)
+# [Millenium Falcon](https://rynho.github.io/Millenium-Falcon)
 A wired, configurable trackball with dual optical sensors, a dedicated scroll ring, twist scrolling, four MX-style buttons, and optional 6-axis navigation.
 
 <img width="631" height="426" alt="Millenium Falcon" src="https://github.com/user-attachments/assets/92c85410-1cc7-4a62-a5aa-11267ed08af2" />
