@@ -8,5 +8,5 @@
 | **Static Bearings** | 3 mm Silicon Nitride ($\text{Si}_3\text{N}_4$) balls | 3 | Grade 5 recommended |
 | **Key Switches** | MX-style mechanical keyboard switches | 4 | Any standard 3-pin or 5-pin MX switch |
 | **Hot-Swap Sockets** | Kailh MX hot-swap PCB sockets | 4 | For tool-free switch replacement |
-| **Scroll Ring Sensor** | Optical encoder / sensor assembly | 1 | Dedicated vertical scroll ring |
+| **Scroll Ring Sensor** | Optical Interrupter | 2 | Dedicated vertical scroll ring |
 | **USB Cable** | USB-C data cable | 1 | Must support data transfer (not charge-only) |
