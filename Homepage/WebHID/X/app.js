@@ -69,17 +69,32 @@ function refreshSave() {
   });
 }
 
-async function autoConnectSaved() {
-  const saved = await navigator.hid.getDevices();
-  const match = saved.find(d => d.collections.some(c =>
-    c.usagePage === 0xFF00 && c.usage === 0x01 &&
-    c.inputReports.some(r => r.reportId === 6) && c.outputReports.some(r => r.reportId === 6)
-  ));
-  if (!match) return false;
-  dev = match; await dev.open(); dev.oninputreport = onRx;
-  setOnline(true); $('benchBtn').disabled = false;
-  await tx(OP.CFG);
-  return true;
+
+async function autoConnectSaved(retries = 5, delayMs = 600) {
+  for (let i = 0; i < retries; i++) {
+    const saved = await navigator.hid.getDevices();
+    const match = saved.find(d => d.collections.some(c =>
+      c.usagePage === 0xFF00 && c.usage === 0x01 &&
+      c.inputReports.some(r => r.reportId === 6) &&
+      c.outputReports.some(r => r.reportId === 6)
+    ));
+    if (match) {
+      try {
+        dev = match;
+        if (!dev.opened) await dev.open();
+        dev.oninputreport = onRx;
+        setOnline(true);
+        $('benchBtn').disabled = false;
+        await tx(OP.CFG);
+        return true;
+      } catch (e) {
+        // Device still re-enumerating after reboot; retry
+        dev = null;
+      }
+    }
+    if (i < retries - 1) await new Promise(r => setTimeout(r, delayMs));
+  }
+  return false;
 }
 
 function mkGrid(parent, cols) {
@@ -133,17 +148,25 @@ navigator.hid.addEventListener('disconnect', e => {
 });
 
 if ($('saveBtn')) $('saveBtn').onclick = async () => {
-  await tx(OP.SAVE);
-  clearInterval(timer); timer = null; bench = false; dev = null;
+  $('saveBtn').disabled = true;
+  await q;                    // Ensure all staged reports (OP.POLL, etc.) are sent first
+  await tx(OP.SAVE);          // Commit stagedCfg to NVS & reboot
+  await new Promise(r => setTimeout(r, 150)); // Let WebHID flush before tearing down
+  clearInterval(timer); timer = null; bench = false;
+  const oldDev = dev; dev = null;
+  if (oldDev) await oldDev.close().catch(() => {});
   rulesDirty = false; macrosDirty = false; setOnline(false);
-  setTimeout(autoConnectSaved, 1500);
+  setTimeout(() => autoConnectSaved(6, 700), 1200);
 };
 
 if ($('rebootBtn')) $('rebootBtn').onclick = async () => {
+  await q;
   await tx(OP.REBOOT);
-  clearInterval(timer); timer = null; bench = false; dev = null;
+  clearInterval(timer); timer = null; bench = false;
+  const oldDev = dev; dev = null;
+  if (oldDev) await oldDev.close().catch(() => {});
   rulesDirty = false; macrosDirty = false; setOnline(false);
-  setTimeout(autoConnectSaved, 1500);
+  setTimeout(() => autoConnectSaved(5, 600), 1500);
 };
 
 function onRx(e) {
@@ -347,10 +370,10 @@ function decodeMacroHeap() {
         txt += `{Wait ${ms}}`;
       } else break;
     }
-    macros.push({ id, literal: !hasCmd && txt.includes('{'), text: txt });
+    macros.push({ id, literal: !hasCmd && (id === 0 || txt.includes('{')), text: txt });
     pos = end;
   }
-  if (macros.length === 0) macros.push({ id: 0, literal: false, text: '' });
+  if (macros.length === 0) macros.push({ id: 0, literal: true, text: '' });
   if (!macros.some(m => m.id === selMacroId)) selMacroId = macros[0].id;
 }
 async function pushAllMacros() {
@@ -639,7 +662,7 @@ function renderLayerStudio() {
     
     let srcDesc = '';
     if (r.pattern === 6) {
-      srcDesc = `Axis Stroke: <b>${AXIS_SRC[r.modMask] || 'Axis'} (${r.trig1 === 1 ? '+' : '-'} &ge; ${r.trig2})</b>`;
+      srcDesc = `Axis Stroke: <b>${AXIS_SRCS[r.modMask] || 'Axis'} (${r.trig1 === 1 ? '+' : '-'} &ge; ${r.trig2})</b>`;
       } else if (r.pattern >= 2 && r.pattern <= 5) {
       srcDesc = `${PAT_NAMES[r.pattern]}: <b>${maskStr(r.modMask)}</b> &rarr; ${BTN_NAMES[r.trig1]}${r.trig2 ? ' &rarr; ' + BTN_NAMES[r.trig2] : ''}`;
       } else {
@@ -1219,7 +1242,11 @@ async function setBench(on) {
   bench = on; clearInterval(timer); timer = null;
   await tx(OP.BENCH, [bench ? 1 : 0]);
   $('benchBtn').textContent = bench ? 'Esc to exit' : 'Enter';
-  if (bench) timer = setInterval(() => tx(OP.TELEM), 250);
+  if (bench) {
+    timer = setInterval(() => tx(OP.TELEM), 250);
+  } else {
+    $('telemetryBox').textContent = 'Awaiting Tuning Bench...';
+  }
   $('benchBtn').blur(); stepTarget = 'both';
 }
 $('benchBtn').onclick = () => setBench(!bench);
