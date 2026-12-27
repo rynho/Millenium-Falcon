@@ -735,6 +735,7 @@ function renderLayerStudio() {
     if ([...actSel.options].some(o => +o.value === prevAct)) actSel.value = String(prevAct);
     refreshActionTarget();
   }
+  
   function refreshBuilderState() {
     const p = patSel.value;
     const prevM = +modSel.value;
@@ -754,7 +755,7 @@ function renderLayerStudio() {
     tierSel.innerHTML = '';
     if (p === 'axis') {
       tierSel.disabled = true;
-      tierSel.innerHTML = '—';
+      tierSel.innerHTML = '<option value="0">—</option>';
       } else if (lf === 2) {
       tierSel.disabled = false;
       [[0,'Gate: Immediate'],[3,'Gate: After 1-Tap'],[4,'Gate: After 2-Tap']].forEach(([v,t]) => {
@@ -763,7 +764,7 @@ function renderLayerStudio() {
       if ([0,3,4].includes(prevTier)) tierSel.value = prevTier;
       } else {
       tierSel.disabled = false;
-      const opts = [[1,'1-Tap'],[2,'2-Tap'],[3,'3-Tap'],...Array.from({length:timing.nMax},(_,i)=>[11+i,Hold Tier ${i+1}])];
+      const opts = [[1,'1-Tap'],[2,'2-Tap'],[3,'3-Tap'],...Array.from({length:timing.nMax},(_,i)=>[11+i,'Hold Tier '+(i+1)])];
       opts.forEach(([v,t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; tierSel.appendChild(o); });
       if (opts.some(([v]) => v === prevTier)) tierSel.value = prevTier;
     }
@@ -772,32 +773,32 @@ function renderLayerStudio() {
     if (p === 'axis') {
       t1Sel.disabled = false; t2Sel.disabled = false;
       [[1,'Dir: + (Pos)'],[2,'Dir: - (Neg)']].forEach(([v,t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; t1Sel.appendChild(o); });
-      [4, 8, 15, 25, 40, 60, 100].forEach(th => { const o = document.createElement('option'); o.value = th; o.textContent = Thresh: ${th}; t2Sel.appendChild(o); });
+      [4, 8, 15, 25, 40, 60, 100].forEach(th => { const o = document.createElement('option'); o.value = th; o.textContent = 'Thresh: ' + th; t2Sel.appendChild(o); });
       if ([1,2].includes(prevT1)) t1Sel.value = prevT1;
       if ([4,8,15,25,40,60,100].includes(prevT2)) t2Sel.value = prevT2;
-      } else if (lf === 2) {
+    } else if (lf === 2) {
       const curM = +modSel.value;
       const availBtns = [[1,'A'],[2,'B'],[3,'C'],[4,'D']].filter(([id]) => (curM & (1 << (id - 1))) === 0);
-      t1Sel.innerHTML = 'T1: None';
-      availBtns.forEach(([id, n]) => { const o = document.createElement('option'); o.value = id; o.textContent = T1: Btn ${n}; t1Sel.appendChild(o); });
-      T1_ANALOG.forEach(([id, n]) => { const o = document.createElement('option'); o.value = id; o.textContent = T1: ${n}; t1Sel.appendChild(o); });
+      t1Sel.innerHTML = '<option value="0">T1: None</option>';
+      availBtns.forEach(([id, n]) => { const o = document.createElement('option'); o.value = id; o.textContent = 'T1: Btn ' + n; t1Sel.appendChild(o); });
+      T1_ANALOG.forEach(([id, n]) => { const o = document.createElement('option'); o.value = id; o.textContent = 'T1: ' + n; t1Sel.appendChild(o); });
       t1Sel.disabled = false;
       if ([...t1Sel.options].some(o => +o.value === prevT1)) t1Sel.value = String(prevT1);
       const selT1 = +t1Sel.value;
-      t2Sel.innerHTML = 'T2: None';
+      t2Sel.innerHTML = '<option value="0">T2: None</option>';
       if (selT1 >= 1 && selT1 <= 4) {
         availBtns.filter(([id]) => id !== selT1).forEach(([id, n]) => {
-          const o = document.createElement('option'); o.value = id; o.textContent = T2: Btn ${n}; t2Sel.appendChild(o);
+          const o = document.createElement('option'); o.value = id; o.textContent = 'T2: Btn ' + n; t2Sel.appendChild(o);
         });
         t2Sel.disabled = false;
         if ([...t2Sel.options].some(o => +o.value === prevT2)) t2Sel.value = String(prevT2);
         } else {
         t2Sel.disabled = true;
       }
-      } else {
+    } else {
       t1Sel.disabled = true; t2Sel.disabled = true;
-      t1Sel.innerHTML = 'T1: —';
-      t2Sel.innerHTML = 'T2: —';
+      t1Sel.innerHTML = '<option value="0">T1: —</option>';
+      t2Sel.innerHTML = '<option value="0">T2: —</option>';
     }
     rebuildActOptions();
   }
@@ -811,21 +812,22 @@ function renderLayerStudio() {
     codeSel.innerHTML = '';
     if (a === 1) {
       MOUSE_BTNS.forEach(([v,t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; codeSel.appendChild(o); });
-      } else if (a === 3) {
-      for (let l = 0; l <= visibleLayers; l++) { const o = document.createElement('option'); o.value = l; o.textContent = Layer ${l}; codeSel.appendChild(o); }
-      } else if (a === 4) {
+    } else if (a === 3) {
+      for (let l = 0; l <= visibleLayers; l++) { const o = document.createElement('option'); o.value = l; o.textContent = 'Layer ' + l; codeSel.appendChild(o); }
+    } else if (a === 4) {
       MODE_FLAGS.forEach(([v,t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; codeSel.appendChild(o); });
-      } else if (a === 5 || a === 8) {
+    } else if (a === 5 || a === 8) {
       DRIVE_AXES.forEach((n, i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; codeSel.appendChild(o); });
-      } else if (a === 6) {
-      for (let s = 1; s <= 32; s++) { const o = document.createElement('option'); o.value = s; o.textContent = 6DOF Btn ${s}; codeSel.appendChild(o); }
-      } else if (a === 7) {
+    } else if (a === 6) {
+      for (let s = 1; s <= 32; s++) { const o = document.createElement('option'); o.value = s; o.textContent = '6DOF Btn ' + s; codeSel.appendChild(o); }
+    } else if (a === 7) {
       const list = macros.length ? macros : [{ id: 0 }];
-      list.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = Macro #${m.id}; codeSel.appendChild(o); });
-      } else if (a === 2) {
+      list.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = 'Macro #' + m.id; codeSel.appendChild(o); });
+    } else if (a === 2) {
       codeInp.value = ''; codeInp.dataset.code = '0'; codeInp.placeholder = 'Click & press key...';
     }
   }
+  
   patSel.onchange = refreshBuilderState;
   modSel.onchange = refreshBuilderState;
   lifeSel.onchange = refreshBuilderState;
