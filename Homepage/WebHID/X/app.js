@@ -87,7 +87,7 @@ async function autoConnectSaved(retries = 5, delayMs = 600) {
         $('benchBtn').disabled = false;
         await tx(OP.CFG);
         return true;
-      } catch (e) {
+        } catch (e) {
         // Device still re-enumerating after reboot; retry
         dev = null;
       }
@@ -346,25 +346,25 @@ function decodeMacroHeap() {
         const tl = macroRawBuf[p] | (macroRawBuf[p + 1] << 8); p += 2;
         txt += dec.decode(macroRawBuf.slice(p, Math.min(end, p + tl)));
         p += tl;
-      } else if (op === 0x02 && p + 2 <= end) {
+        } else if (op === 0x02 && p + 2 <= end) {
         hasCmd = true;
         const m = macroRawBuf[p++], k = macroRawBuf[p++];
         const mods = [m&1?'Ctrl':'', m&2?'Shift':'', m&4?'Alt':'', m&8?'Win':''].filter(Boolean);
         if (k) mods.push(hidToName(k));
         txt += `{${mods.join('+')}}`;
-      } else if ((op === 0x03 || op === 0x04) && p + 2 <= end) {
+        } else if ((op === 0x03 || op === 0x04) && p + 2 <= end) {
         hasCmd = true;
         const m = macroRawBuf[p++];
         p++;
         const mn = m&1?'Ctrl':m&2?'Shift':m&4?'Alt':'Win';
         txt += `{${mn} ${op === 0x03 ? 'Down' : 'Up'}}`;
-      } else if (op === 0x05 && p + 2 <= end) {
+        } else if (op === 0x05 && p + 2 <= end) {
         hasCmd = true;
         const bm = macroRawBuf[p++], md = macroRawBuf[p++];
         if (md === 1) txt += '{LButton Down}';
         else if (md === 2) txt += '{LButton Up}';
         else txt += bm === 2 ? '{RightClick}' : bm === 4 ? '{MiddleClick}' : '{Click}';
-      } else if (op === 0x06 && p + 2 <= end) {
+        } else if (op === 0x06 && p + 2 <= end) {
         hasCmd = true;
         const ms = macroRawBuf[p] | (macroRawBuf[p + 1] << 8); p += 2;
         txt += `{Wait ${ms}}`;
@@ -403,7 +403,7 @@ function renderMacroStudio() {
   box.innerHTML = '';
   const used = computeMacroHeapBytes();
   const left = Math.max(0, MACRO_HEAP_MAX - used);
-
+  
   if ($('macroHeapBadge')) {
     $('macroHeapBadge').textContent = `${used} / ${MACRO_HEAP_MAX} bytes used (${left} left)`;
     $('macroHeapBadge').style.color = left < 120 ? '#f87171' : '#38bdf8';
@@ -494,16 +494,18 @@ function renderMacroStudio() {
   };
   box.appendChild(ta);
 }
+
 // ==========================================
-// Unified Rule Engine UI (Lifecycles x Actions + Analog Axis Strokes)
+// Unified Rule Engine UI (Consolidated 4-Pattern Architecture)
 // ==========================================
-const PAT_NAMES  = ['Single', 'Chord', '1-Mod + 1-Trig', '1-Mod + 2-Trig', '2-Mod + 1-Trig', '2-Mod + 2-Trig', 'Axis Stroke', 'Layer Meta'];
-const LIFE_NAMES = ['Pulse', 'Toggle', 'Hold', 'One-Shot'];
-const ACT_NAMES  = ['None', 'Mouse Btn', 'Key Combo', 'Layer', 'Mode Flag', 'Axis Drive', '6DOF Btn', 'Macro ("Article")'];
-const BTN_NAMES  = ['', 'A', 'B', 'C', 'D'];
-const AXIS_SRCS  = ['Ball L/R (X)', 'Ball U/D (Y)', 'Ball Twist (Z)', 'Scroll Ring'];
-const MODE_FLAGS = [[1, '6DOF Pan Mode'], [2, 'Twist Scroll'], [3, 'Precision Slow (0.5x)']];
-const DRIVE_AXES = ['Cursor X', 'Cursor Y', 'V-Scroll', 'H-Scroll', 'Tx (Pan X)', 'Ty (Pan Y)', 'Tz (Zoom Z)', 'Rx (Pitch)', 'Ry (Roll)', 'Rz (Yaw)'];
+const PAT_NAMES   = ['Single', 'Chord', 'Axis Stroke', 'Layer Meta'];
+const LIFE_NAMES  = ['Pulse', 'Toggle', 'Hold', 'One-Shot'];
+const ACT_NAMES   = ['None', 'Mouse Btn', 'Key Combo', 'Layer', 'Mode Flag', 'Axis Drive', '6DOF Btn', 'Macro ("Article")', 'Analog Output'];
+const BTN_NAMES   = ['', 'A', 'B', 'C', 'D'];
+const AXIS_SRCS   = ['Ball L/R (X)', 'Ball U/D (Y)', 'Ball Twist (Z)', 'Scroll Ring'];
+const T1_ANALOG   = [[5, 'Ball (All Axes)'], [6, 'Ball L/R (X)'], [7, 'Ball U/D (Y)'], [8, 'Ball Twist (Z)'], [9, 'Scroll Ring']];
+const MODE_FLAGS  = [[1, '6DOF Pan Mode'], [2, 'Ball Scroll (V & H)'], [3, 'Precision Slow (0.5x)']];
+const DRIVE_AXES  = ['Cursor X', 'Cursor Y', 'V-Scroll', 'H-Scroll', 'Tx (Pan X)', 'Ty (Pan Y)', 'Tz (Zoom Z)', 'Rx (Pitch)', 'Ry (Roll)', 'Rz (Yaw)'];
 const maskStr = m => ['A','B','C','D'].filter((_, i) => m & (1 << i)).join('+') || 'None';
 
 function renderTimingUi() {
@@ -547,9 +549,11 @@ if ($('defMotionBtn')) $('defMotionBtn').onclick = async () => {
   if (!confirm('Restore default Motion, Blend, and 6DOF Axis settings?')) return;
   await tx(OP.RESET_MOTION);
 };
+
 const ORDERED_MASKS = [1, 2, 4, 8, 3, 5, 9, 6, 10, 12, 7, 11, 13, 14, 15];
 const MOUSE_BTNS = [[1,'Left Click'],[2,'Right Click'],[4,'Middle Click'],[8,'Back'],[16,'Forward']];
 const bitCount = m => ((m&1)?1:0)+((m&2)?1:0)+((m&4)?1:0)+((m&8)?1:0);
+
 function fmtAction(r) {
   if (r.actionType === 1) return (MOUSE_BTNS.find(x => x[0] === r.actionCode)?.[1]) || `Mouse (${r.actionCode})`;
   if (r.actionType === 2) return fmtKey(r.actionMod, r.actionCode);
@@ -561,13 +565,14 @@ function fmtAction(r) {
   }
   if (r.actionType === 6) return `6DOF Btn ${r.actionCode}`;
   if (r.actionType === 7) return `Macro #${r.actionCode}`;
+  if (r.actionType === 8) return `${DRIVE_AXES[r.actionMod] || 'Axis'} (${r.actionCode === 2 ? '-' : '+'})`;
   return 'None';
 }
 
 function getLayerMeta(layerId) {
-  let meta = rules.find(r => r.layerId === layerId && r.pattern === 7);
+  let meta = rules.find(r => r.layerId === layerId && r.pattern === 3);
   if (!meta) {
-    meta = { layerId, pattern: 7, modMask: (layerId === 0 ? 0x02 : 0x00), trig1: 0, trig2: 0, tapOrTier: 0, lifecycle: 0, actionType: 0, actionMod: 0, actionCode: 0, priority: 255 };
+    meta = { layerId, pattern: 3, modMask: (layerId === 0 ? 0x02 : 0x00), trig1: 0, trig2: 0, tapOrTier: 0, lifecycle: 0, actionType: 0, actionMod: 0, actionCode: 0, priority: 255 };
     rules.push(meta);
   }
   return meta;
@@ -597,13 +602,13 @@ function renderLayerStudio() {
   const visibleLayers = Math.max(1, maxDefined + 1);
   if (selLayer >= visibleLayers) selLayer = visibleLayers - 1;
   const meta = getLayerMeta(selLayer);
-  const layerRules = rules.filter(r => r.layerId === selLayer && r.pattern !== 7).sort((a, b) => b.priority - a.priority);
+  const layerRules = rules.filter(r => r.layerId === selLayer && r.pattern !== 3).sort((a, b) => b.priority - a.priority);
   const hasMultiTap = layerRules.some(r => (r.pattern === 0 || r.pattern === 1) && r.lifecycle !== 2 && r.tapOrTier >= 2 && r.tapOrTier <= 3);
   const estUs = (1.5 + layerRules.length * 0.18).toFixed(1);
   $('perfBanner').innerHTML =
-    `<b>Layer ${selLayer} Impact:</b> Tap Delay: <b>${hasMultiTap ? timing.tap + ' ms (Multi-Tap)' : '0 ms (Instant)'}</b> | ` +
-    `Tap Max: <b>${timing.tapMax} ms</b> | Loop Cost: <b>~${estUs} &micro;s/tick</b>`;
-
+  `<b>Layer ${selLayer} Impact:</b> Tap Delay: <b>${hasMultiTap ? timing.tap + ' ms (Multi-Tap)' : '0 ms (Instant)'}</b> | ` +
+  `Tap Max: <b>${timing.tapMax} ms</b> | Loop Cost: <b>~${estUs} &micro;s/tick</b>`;
+  
   const tabs = $('layerTabs'); tabs.innerHTML = '';
   for (let l = 0; l < visibleLayers; l++) {
     const btn = document.createElement('button');
@@ -618,14 +623,13 @@ function renderLayerStudio() {
     addB.textContent = `+ Layer ${visibleLayers}`;
     addB.style.background = '#0f766e';
     addB.onclick = () => {
-      rules.push({ layerId: visibleLayers, pattern: 7, modMask: 0, trig1: 0, trig2: 0, tapOrTier: 0, lifecycle: 0, actionType: 0, actionMod: 0, actionCode: 0, priority: 255 });
+      rules.push({ layerId: visibleLayers, pattern: 3, modMask: 0, trig1: 0, trig2: 0, tapOrTier: 0, lifecycle: 0, actionType: 0, actionMod: 0, actionCode: 0, priority: 255 });
       rules.push({ layerId: visibleLayers, pattern: 0, modMask: 1, trig1: 0, trig2: 0, tapOrTier: 1, lifecycle: 0, actionType: 1, actionMod: 0, actionCode: 1, priority: 10 });
       selLayer = visibleLayers; editingRule = null; pushAllRules(); renderLayerStudio();
     };
     tabs.appendChild(addB);
   }
   
-  // Per-Layer Kinematics Flags (6DOF Active & Twist Scroll Enabled)
   const opts = $('layerOpts'); opts.innerHTML = '';
   const mkLayerFlag = (bit, label) => {
     const chk = document.createElement('input'); chk.type = 'checkbox';
@@ -652,7 +656,6 @@ function renderLayerStudio() {
     opts.appendChild(delL);
   }
   
-  // Rule List
   const list = $('ruleList'); list.innerHTML = '';
   layerRules.forEach(r => {
     const isSel = (r === editingRule);
@@ -661,15 +664,19 @@ function renderLayerStudio() {
     row.onclick = () => { editingRule = isSel ? null : r; renderLayerStudio(); };
     
     let srcDesc = '';
-    if (r.pattern === 6) {
+    if (r.pattern === 2) {
       srcDesc = `Axis Stroke: <b>${AXIS_SRCS[r.modMask] || 'Axis'} (${r.trig1 === 1 ? '+' : '-'} &ge; ${r.trig2})</b>`;
-      } else if (r.pattern >= 2 && r.pattern <= 5) {
-      srcDesc = `${PAT_NAMES[r.pattern]}: <b>${maskStr(r.modMask)}</b> &rarr; ${BTN_NAMES[r.trig1]}${r.trig2 ? ' &rarr; ' + BTN_NAMES[r.trig2] : ''}`;
       } else {
       const gateStr = r.lifecycle === 2
-      ? (['Any/Timer', 'Ball Move', 'Ring Move', 'After 1-Tap', 'After 2-Tap'][r.tapOrTier] || 'Hold')
+      ? (['Gate: Immediate', '', '', 'Gate: After 1-Tap', 'Gate: After 2-Tap'][r.tapOrTier] || 'Gate: Immediate')
       : (r.tapOrTier >= 11 ? `Hold Tier ${r.tapOrTier - 10}` : `${r.tapOrTier}-Tap`);
-      srcDesc = `${PAT_NAMES[r.pattern]}: <b>${maskStr(r.modMask)}</b> [${gateStr}]`;
+      let trigStr = '';
+      if (r.lifecycle === 2 && r.trig1 > 0) {
+        const t1Name = r.trig1 <= 4 ? BTN_NAMES[r.trig1] : (T1_ANALOG.find(x => x[0] === r.trig1)?.[1] || '');
+        const t2Name = (r.trig1 <= 4 && r.trig2 > 0) ? ` &rarr; ${BTN_NAMES[r.trig2]}` : '';
+        trigStr = ` + <b>${t1Name}${t2Name}</b>`;
+      }
+      srcDesc = `${PAT_NAMES[r.pattern]}: <b>${maskStr(r.modMask)}</b> [${gateStr}]${trigStr}`;
     }
     
     const info = document.createElement('span');
@@ -684,14 +691,13 @@ function renderLayerStudio() {
     ctrls.append(upB, dnB, rmB); row.append(info, ctrls); list.appendChild(row);
   });
   
-  // Unified SuperRule Builder / Editor
   const rb = $('ruleBuilder');
   rb.innerHTML = `<div style="font-size:12px;font-weight:600;margin-bottom:6px;color:${editingRule ? '#38bdf8' : '#e2e8f0'}">` +
   `${editingRule ? 'Edit Selected Rule in Layer ' + selLayer : 'Add Rule to Layer ' + selLayer}</div>`;
   
   const g1 = mkGrid(rb, 4);
   const patSel = document.createElement('select');
-  [['single','Single'],['chord','Chord'],['mod','Mod + Trigger(s)'],['axis','Analog Axis Stroke']].forEach(([v,t]) => {
+  [['single','Single'],['chord','Chord'],['axis','Analog Axis Stroke']].forEach(([v,t]) => {
     const o = document.createElement('option'); o.value = v; o.textContent = t; patSel.appendChild(o);
   });
   const modSel  = document.createElement('select');
@@ -703,7 +709,6 @@ function renderLayerStudio() {
   const g2 = mkGrid(rb, 4);
   const t1Sel = document.createElement('select'), t2Sel = document.createElement('select');
   const actSel = document.createElement('select');
-  ACT_NAMES.slice(1).forEach((n, i) => { const o = document.createElement('option'); o.value = i + 1; o.textContent = n; actSel.appendChild(o); });
   
   const targetWrap = document.createElement('div');
   targetWrap.style.cssText = 'display:flex;gap:4px';
@@ -712,75 +717,89 @@ function renderLayerStudio() {
   codeInp.style.cssText = 'width:100%;box-sizing:border-box;display:none';
   const spdInp = document.createElement('input'); spdInp.type = 'number'; spdInp.min = -127; spdInp.max = 127; spdInp.value = 30;
   spdInp.title = 'Signed speed (-127 to +127)'; spdInp.style.cssText = 'width:68px;box-sizing:border-box;display:none';
-  targetWrap.append(codeSel, codeInp, spdInp);
+  const dirSel = document.createElement('select'); dirSel.style.cssText = 'width:76px;display:none';
+  [[1,'+ (Pos)'],[2,'- (Inv)']].forEach(([v,t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; dirSel.appendChild(o); });
+  targetWrap.append(codeSel, codeInp, spdInp, dirSel);
   g2.append(t1Sel, t2Sel, actSel, targetWrap);
   
   let recMod = 0;
+  function rebuildActOptions() {
+    const prevAct = +actSel.value || 1;
+    const isHoldAllAxes = (+lifeSel.value === 2 && +t1Sel.value === 5);
+    actSel.innerHTML = '';
+    ACT_NAMES.slice(1).forEach((n, i) => {
+      const val = i + 1;
+      if (val === 4 && !isHoldAllAxes) return; // Mode Flag only shown when Hold + Ball (All Axes)
+      const o = document.createElement('option'); o.value = val; o.textContent = n; actSel.appendChild(o);
+    });
+    if ([...actSel.options].some(o => +o.value === prevAct)) actSel.value = String(prevAct);
+    refreshActionTarget();
+  }
   function refreshBuilderState() {
-    const p = patSel.value, lf = +lifeSel.value;
+    const p = patSel.value;
     const prevM = +modSel.value;
     modSel.innerHTML = '';
     if (p === 'axis') {
-      AXIS_SRC.forEach((n, i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; modSel.appendChild(o); });
+      AXIS_SRCS.forEach((n, i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; modSel.appendChild(o); });
       if ([0,1,2,3].includes(prevM)) modSel.value = prevM;
       lifeSel.value = '0'; lifeSel.disabled = true;
       } else {
-      lifeSel.disabled = (p === 'mod');
-      if (p === 'mod') lifeSel.value = '0';
-      const validMasks = ORDERED_MASKS.filter(m =>
-        p === 'single' ? bitCount(m) === 1 :
-        p === 'chord'  ? bitCount(m) >= 2 :
-        (bitCount(m) === 1 || bitCount(m) === 2)
-      );
+      lifeSel.disabled = false;
+      const validMasks = ORDERED_MASKS.filter(m => p === 'single' ? bitCount(m) === 1 : bitCount(m) >= 2);
       validMasks.forEach(m => { const o = document.createElement('option'); o.value = m; o.textContent = maskStr(m); modSel.appendChild(o); });
       if (validMasks.includes(prevM)) modSel.value = prevM;
     }
-    
+    const lf = +lifeSel.value;
     const prevTier = +tierSel.value;
     tierSel.innerHTML = '';
-    if (p === 'axis' || p === 'mod') {
+    if (p === 'axis') {
       tierSel.disabled = true;
-      tierSel.innerHTML = '<option value="0">—</option>';
-      } else if (+lifeSel.value === 2) {
+      tierSel.innerHTML = '—';
+      } else if (lf === 2) {
       tierSel.disabled = false;
-      [[0,'Gate: Any/Timer'],[1,'Gate: Ball Move'],[2,'Gate: Ring Move'],[3,'Gate: After 1-Tap'],[4,'Gate: After 2-Tap']].forEach(([v,t]) => {
+      [[0,'Gate: Immediate'],[3,'Gate: After 1-Tap'],[4,'Gate: After 2-Tap']].forEach(([v,t]) => {
         const o = document.createElement('option'); o.value = v; o.textContent = t; tierSel.appendChild(o);
       });
-      if ([0,1,2,3,4].includes(prevTier)) tierSel.value = prevTier;
+      if ([0,3,4].includes(prevTier)) tierSel.value = prevTier;
       } else {
       tierSel.disabled = false;
-      const opts = [[1,'1-Tap'],[2,'2-Tap'],[3,'3-Tap'],...Array.from({length:timing.nMax},(_,i)=>[11+i,`Hold Tier ${i+1}`])];
+      const opts = [[1,'1-Tap'],[2,'2-Tap'],[3,'3-Tap'],...Array.from({length:timing.nMax},(_,i)=>[11+i,Hold Tier ${i+1}])];
       opts.forEach(([v,t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; tierSel.appendChild(o); });
       if (opts.some(([v]) => v === prevTier)) tierSel.value = prevTier;
     }
-    
     const prevT1 = +t1Sel.value, prevT2 = +t2Sel.value;
     t1Sel.innerHTML = ''; t2Sel.innerHTML = '';
     if (p === 'axis') {
       t1Sel.disabled = false; t2Sel.disabled = false;
       [[1,'Dir: + (Pos)'],[2,'Dir: - (Neg)']].forEach(([v,t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; t1Sel.appendChild(o); });
-      [4, 8, 15, 25, 40, 60, 100].forEach(th => { const o = document.createElement('option'); o.value = th; o.textContent = `Thresh: ${th}`; t2Sel.appendChild(o); });
+      [4, 8, 15, 25, 40, 60, 100].forEach(th => { const o = document.createElement('option'); o.value = th; o.textContent = Thresh: ${th}; t2Sel.appendChild(o); });
       if ([1,2].includes(prevT1)) t1Sel.value = prevT1;
       if ([4,8,15,25,40,60,100].includes(prevT2)) t2Sel.value = prevT2;
-      } else if (p === 'mod') {
+      } else if (lf === 2) {
       const curM = +modSel.value;
-      const avail = [[1,'A'],[2,'B'],[3,'C'],[4,'D']].filter(([id]) => (curM & (1 << (id - 1))) === 0);
-      t1Sel.innerHTML = '<option value="0">T1: None</option>';
-      t2Sel.innerHTML = '<option value="0">T2: None</option>';
-      avail.forEach(([id, n]) => {
-        const o1 = document.createElement('option'); o1.value = id; o1.textContent = `T1: ${n}`; t1Sel.appendChild(o1);
-        const o2 = document.createElement('option'); o2.value = id; o2.textContent = `T2: ${n}`; t2Sel.appendChild(o2);
-      });
+      const availBtns = [[1,'A'],[2,'B'],[3,'C'],[4,'D']].filter(([id]) => (curM & (1 << (id - 1))) === 0);
+      t1Sel.innerHTML = 'T1: None';
+      availBtns.forEach(([id, n]) => { const o = document.createElement('option'); o.value = id; o.textContent = T1: Btn ${n}; t1Sel.appendChild(o); });
+      T1_ANALOG.forEach(([id, n]) => { const o = document.createElement('option'); o.value = id; o.textContent = T1: ${n}; t1Sel.appendChild(o); });
       t1Sel.disabled = false;
-      
-      if (avail.some(([id]) => id === prevT1)) t1Sel.value = prevT1;
-      t2Sel.disabled = (+t1Sel.value === 0);
-      if (!t2Sel.disabled && avail.some(([id]) => id === prevT2)) t2Sel.value = prevT2;
+      if ([...t1Sel.options].some(o => +o.value === prevT1)) t1Sel.value = String(prevT1);
+      const selT1 = +t1Sel.value;
+      t2Sel.innerHTML = 'T2: None';
+      if (selT1 >= 1 && selT1 <= 4) {
+        availBtns.filter(([id]) => id !== selT1).forEach(([id, n]) => {
+          const o = document.createElement('option'); o.value = id; o.textContent = T2: Btn ${n}; t2Sel.appendChild(o);
+        });
+        t2Sel.disabled = false;
+        if ([...t2Sel.options].some(o => +o.value === prevT2)) t2Sel.value = String(prevT2);
+        } else {
+        t2Sel.disabled = true;
+      }
       } else {
       t1Sel.disabled = true; t2Sel.disabled = true;
       t1Sel.innerHTML = 'T1: —';
       t2Sel.innerHTML = 'T2: —';
     }
+    rebuildActOptions();
   }
   function refreshActionTarget() {
     const a = +actSel.value;
@@ -788,26 +807,22 @@ function renderLayerStudio() {
     codeSel.style.display = (a === 2) ? 'none' : '';
     codeInp.style.display = (a === 2) ? '' : 'none';
     spdInp.style.display  = (a === 5) ? '' : 'none';
+    dirSel.style.display  = (a === 8) ? '' : 'none';
     codeSel.innerHTML = '';
     if (a === 1) {
       MOUSE_BTNS.forEach(([v,t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; codeSel.appendChild(o); });
-    } else if (a === 3) {
-      for (let l = 0; l <= visibleLayers; l++) { const o = document.createElement('option'); o.value = l; o.textContent = `Layer ${l}`; codeSel.appendChild(o); }
-    } else if (a === 4) {
+      } else if (a === 3) {
+      for (let l = 0; l <= visibleLayers; l++) { const o = document.createElement('option'); o.value = l; o.textContent = Layer ${l}; codeSel.appendChild(o); }
+      } else if (a === 4) {
       MODE_FLAGS.forEach(([v,t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; codeSel.appendChild(o); });
-    } else if (a === 5) {
+      } else if (a === 5 || a === 8) {
       DRIVE_AXES.forEach((n, i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; codeSel.appendChild(o); });
-    } else if (a === 6) {
-      for (let s = 1; s <= 32; s++) { const o = document.createElement('option'); o.value = s; o.textContent = `6DOF Btn ${s}`; codeSel.appendChild(o); }
-    } else if (a === 7) {
-        const list = macros.length ? macros : [{ id: 0 }];
-        list.forEach(m => {
-          const o = document.createElement('option');
-          o.value = m.id;
-          o.textContent = `Macro #${m.id}`;
-          codeSel.appendChild(o);
-        });
-    } else if (a === 2) {
+      } else if (a === 6) {
+      for (let s = 1; s <= 32; s++) { const o = document.createElement('option'); o.value = s; o.textContent = 6DOF Btn ${s}; codeSel.appendChild(o); }
+      } else if (a === 7) {
+      const list = macros.length ? macros : [{ id: 0 }];
+      list.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = Macro #${m.id}; codeSel.appendChild(o); });
+      } else if (a === 2) {
       codeInp.value = ''; codeInp.dataset.code = '0'; codeInp.placeholder = 'Click & press key...';
     }
   }
@@ -823,16 +838,17 @@ function renderLayerStudio() {
     codeInp.value = fmtKey(recMod, +codeInp.dataset.code);
   };
   if (editingRule) {
-    patSel.value = editingRule.pattern === 0 ? 'single' : editingRule.pattern === 1 ? 'chord' : editingRule.pattern === 6 ? 'axis' : 'mod';
+    patSel.value = editingRule.pattern === 0 ? 'single' : editingRule.pattern === 1 ? 'chord' : 'axis';
     lifeSel.value = String(editingRule.lifecycle);
     refreshBuilderState();
     modSel.value = String(editingRule.modMask);
     refreshBuilderState();
-    if (editingRule.pattern >= 2 && editingRule.pattern <= 6) {
-      t1Sel.value = String(editingRule.trig1); refreshBuilderState(); t2Sel.value = String(editingRule.trig2);
-      } else {
-      tierSel.value = String(editingRule.tapOrTier);
+    if (editingRule.pattern === 2 || editingRule.lifecycle === 2) {
+      t1Sel.value = String(editingRule.trig1);
+      refreshBuilderState();
+      t2Sel.value = String(editingRule.trig2);
     }
+    if (editingRule.pattern !== 2) tierSel.value = String(editingRule.tapOrTier);
     actSel.value = String(editingRule.actionType);
     refreshActionTarget();
     if (editingRule.actionType === 2) {
@@ -840,11 +856,14 @@ function renderLayerStudio() {
       } else if (editingRule.actionType === 5) {
       codeSel.value = String(editingRule.actionMod);
       spdInp.value = String((editingRule.actionCode << 24) >> 24);
+      } else if (editingRule.actionType === 8) {
+      codeSel.value = String(editingRule.actionMod);
+      dirSel.value = String(editingRule.actionCode || 1);
       } else {
       codeSel.value = String(editingRule.actionCode);
     }
     } else {
-    refreshBuilderState(); refreshActionTarget();
+    refreshBuilderState();
   }
   const foot = document.createElement('div');
   foot.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px';
@@ -853,16 +872,15 @@ function renderLayerStudio() {
   addBtn.style.background = editingRule ? '#2563eb' : '#16a34a';
   addBtn.onclick = () => {
     const p = patSel.value, m = +modSel.value, t1 = +t1Sel.value, t2 = +t2Sel.value, a = +actSel.value, lf = +lifeSel.value;
-    if (p === 'mod' && t1 === 0) { alert('Select Trigger T1 for Modifier rule.'); return; }
-    const patCode = p === 'single' ? 0 : p === 'chord' ? 1 : p === 'axis' ? 6 : (bitCount(m) === 1 ? (t2 ? 3 : 2) : (t2 ? 5 : 4));
+    const patCode = p === 'single' ? 0 : p === 'chord' ? 1 : 2;
     const cand = {
       layerId: selLayer, pattern: patCode, modMask: m,
-      trig1: (p === 'mod' || p === 'axis') ? t1 : 0,
-      trig2: (p === 'mod' || p === 'axis') ? t2 : 0,
-      tapOrTier: (p === 'single' || p === 'chord') ? +tierSel.value : 0,
+      trig1: (p === 'axis' || lf === 2) ? t1 : 0,
+      trig2: (p === 'axis' || (lf === 2 && t1 >= 1 && t1 <= 4)) ? t2 : 0,
+      tapOrTier: p !== 'axis' ? +tierSel.value : 0,
       lifecycle: lf, actionType: a,
-      actionMod: a === 2 ? recMod : (a === 5 ? +codeSel.value : 0),
-      actionCode: a === 2 ? (+codeInp.dataset.code || 0) : (a === 5 ? (Math.max(-127, Math.min(127, +spdInp.value || 0)) & 0xFF) : (+codeSel.value || 0)),
+      actionMod: a === 2 ? recMod : ((a === 5 || a === 8) ? +codeSel.value : 0),
+      actionCode: a === 2 ? (+codeInp.dataset.code || 0) : (a === 5 ? (Math.max(-127, Math.min(127, +spdInp.value || 0)) & 0xFF) : (a === 8 ? +dirSel.value : (+codeSel.value || 0))),
       priority: editingRule ? editingRule.priority : (lf === 2 ? 20 : 15)
     };
     const exact = rules.find(r => r !== editingRule && isExactDuplicate(r, cand));
@@ -885,246 +903,6 @@ function renderLayerStudio() {
   }
   rb.appendChild(foot);
 }
-
-/*
-// ==========================================
-// Card 5: Macro & Unicode Article Studio
-// ==========================================
-function parseMacroHeap(buf) {
-  const out = {};
-  const dec = new TextDecoder();
-  let pos = 0;
-  while (pos + 3 <= buf.length) {
-    const id = buf[pos];
-    if (id === 0xFF) break;
-    const len = buf[pos + 1] | (buf[pos + 2] << 8);
-    if (pos + 3 + len > buf.length) break;
-    const end = pos + 3 + len;
-    let p = pos + 3, script = '', literal = true;
-    while (p < end) {
-      const op = buf[p++];
-      if (op === 0x01 && p + 2 <= end) {
-        const tLen = buf[p] | (buf[p + 1] << 8); p += 2;
-        script += dec.decode(buf.slice(p, Math.min(end, p + tLen)));
-        p += tLen;
-        } else if (op === 0x06 && p + 2 <= end) {
-        literal = false;
-        const ms = buf[p] | (buf[p + 1] << 8); p += 2;
-        script += `{Wait ${ms}}`;
-        } else if ((op === 0x02 || op === 0x03 || op === 0x04) && p + 2 <= end) {
-        literal = false;
-        const m = buf[p++], k = buf[p++];
-        const tag = op === 0x03 ? ' Down' : op === 0x04 ? ' Up' : '';
-        script += `{Key ${fmtKey(m, k)}${tag}}`;
-        } else if (op === 0x05 && p + 2 <= end) {
-        literal = false;
-        const mask = buf[p++], mode = buf[p++];
-        const btn = mask === 2 ? 'RightClick' : mask === 4 ? 'MiddleClick' : 'Click';
-        const suf = mode === 1 ? ' Down' : mode === 2 ? ' Up' : '';
-        script += `{${btn}${suf}}`;
-      } else break;
-    }
-    out[id] = { script, literal };
-    pos = end;
-  }
-  if (!out[0]) out[0] = { script: 'Hello Ace!', literal: true };
-  return out;
-}
-
-function compileMacroScript(script, literal) {
-  const enc = new TextEncoder();
-  const bytes = [];
-  const pushText = txt => {
-    if (!txt) return;
-    const u8 = enc.encode(txt);
-    bytes.push(0x01, u8.length & 0xFF, u8.length >> 8, ...u8);
-  };
-  if (literal) { pushText(script); return bytes; }
-  
-  const re = /\{([^}]+)\}/g;
-  let last = 0, m;
-  while ((m = re.exec(script)) !== null) {
-    if (m.index > last) pushText(script.slice(last, m.index));
-    const tok = m[1].trim();
-    const waitM = tok.match(/^(?:Wait|Sleep)\s+(\d+)$/i);
-    if (waitM) {
-      const ms = Math.min(65535, Math.max(1, parseInt(waitM[1], 10)));
-      bytes.push(0x06, ms & 0xFF, ms >> 8);
-      } else if (/^(Click|RightClick|MiddleClick)(?:\s+(Down|Up))?$/i.test(tok)) {
-      const cm = tok.match(/^(Click|RightClick|MiddleClick)(?:\s+(Down|Up))?$/i);
-      const bMask = /Right/i.test(cm[1]) ? 2 : /Middle/i.test(cm[1]) ? 4 : 1;
-      const mode  = !cm[2] ? 0 : /Down/i.test(cm[2]) ? 1 : 2;
-      bytes.push(0x05, bMask, mode);
-      } else {
-      // Parse combos like Ctrl+Shift+C or Shift Down / Enter / Tab / Esc / F1..F12
-      const dirM = tok.match(/^(.*?)(?:\s+(Down|Up))?$/i);
-      const op = !dirM[2] ? 0x02 : /Down/i.test(dirM[2]) ? 0x03 : 0x04;
-      let mod = 0, code = 0;
-      dirM[1].split('+').map(s => s.trim()).forEach(part => {
-        const up = part.toUpperCase();
-        if (up === 'CTRL' || up === 'CONTROL') mod |= 1;
-        else if (up === 'SHIFT') mod |= 2;
-        else if (up === 'ALT') mod |= 4;
-        else if (up === 'WIN' || up === 'META') mod |= 8;
-        else if (up === 'ENTER' || up === 'RETURN') code = 40;
-        else if (up === 'ESC' || up === 'ESCAPE') code = 41;
-        else if (up === 'BACKSPACE' || up === 'BS') code = 42;
-        else if (up === 'TAB') code = 43;
-        else if (up === 'SPACE') code = 44;
-        else if (up === 'DEL' || up === 'DELETE') code = 76;
-        else if (up === 'RIGHT') code = 79;
-        else if (up === 'LEFT') code = 80;
-        else if (up === 'DOWN') code = 81;
-        else if (up === 'UP') code = 82;
-        else if (/^F([1-9]|1[0-2])$/.test(up)) code = 57 + parseInt(up.slice(1), 10);
-        else if (/^[A-Z]$/.test(up)) code = up.charCodeAt(0) - 61;
-        else if (/^[0-9]$/.test(up)) code = up === '0' ? 39 : parseInt(up, 10) + 29;
-        else if (/^0X[0-9A-F]{2}$/.test(up)) code = parseInt(up, 16);
-      });
-      bytes.push(op, mod, code);
-    }
-    last = re.lastIndex;
-  }
-  if (last < script.length) pushText(script.slice(last));
-  return bytes;
-}
-
-function packAllMacros() {
-  const heap = new Uint8Array(3072);
-  heap.fill(0xFF);
-  let pos = 0;
-  const ids = Object.keys(macros).map(Number).sort((a,b) => a - b);
-  for (const id of ids) {
-    const pay = compileMacroScript(macros[id].script, macros[id].literal);
-    if (pos + 3 + pay.length > 3072) break;
-    heap[pos] = id;
-    heap[pos + 1] = pay.length & 0xFF;
-    heap[pos + 2] = pay.length >> 8;
-    heap.set(pay, pos + 3);
-    pos += 3 + pay.length;
-  }
-  return { heap, used: pos };
-}
-
-async function pushAllMacros() {
-  const { heap } = packAllMacros();
-  for (let chunk = 0; chunk < 55; chunk++) {
-    const slice = heap.slice(chunk * 56, chunk * 56 + 56);
-    await tx(OP.MACRO_SET, [chunk, slice.length, ...slice]);
-  }
-  rulesDirty = true;
-  refreshSave();
-}
-
-function renderMacroStudio() {
-  const box = $('macroStudio');
-  if (!box) return;
-  box.innerHTML = '';
-  const ids = Object.keys(macros).map(Number).sort((a,b) => a - b);
-  if (!ids.includes(selMacroId)) selMacroId = ids[0] ?? 0;
-  if (!macros[selMacroId]) macros[selMacroId] = { script: '', literal: true };
-  
-  const { used } = packAllMacros();
-  const rem = 3072 - used;
-  if ($('macroHeapBadge')) {
-    $('macroHeapBadge').textContent = `${used} / 3,072 B (${rem} B left)`;
-    $('macroHeapBadge').style.color = rem < 128 ? '#f87171' : '#38bdf8';
-  }
-  
-  // Macro Slot Tabs + Add/Delete
-  const bar = document.createElement('div');
-  bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center';
-  ids.forEach(id => {
-    const b = document.createElement('button');
-    b.textContent = `Macro #${id}`;
-    b.style.background = id === selMacroId ? '#2563eb' : '#1e293b';
-    b.onclick = () => { selMacroId = id; renderMacroStudio(); };
-    bar.appendChild(b);
-  });
-  if (rem >= 8 && ids.length < 128) {
-    const nextId = ids.length ? Math.max(...ids) + 1 : 0;
-    const addB = document.createElement('button');
-    addB.textContent = `+ Macro #${nextId}`;
-    addB.style.background = '#0f766e';
-    addB.onclick = () => { macros[nextId] = { script: '', literal: true }; selMacroId = nextId; renderMacroStudio(); renderLayerStudio(); };
-    bar.appendChild(addB);
-  }
-  if (ids.length > 1) {
-    const delB = document.createElement('button');
-    delB.textContent = `Delete #${selMacroId}`;
-    delB.style.cssText = 'background:#991b1b;font-size:12px;padding:4px 8px;margin-left:auto';
-    delB.onclick = () => { delete macros[selMacroId]; selMacroId = Object.keys(macros).map(Number)[0]; pushAllMacros(); renderMacroStudio(); renderLayerStudio(); };
-    bar.appendChild(delB);
-  }
-  box.appendChild(bar);
-  
-  // Top Controls: Literal Unicode Checkbox + Quick AHK Tag Inserters
-  const ctrlRow = document.createElement('div');
-  ctrlRow.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:12px';
-  
-  const litLbl = document.createElement('label');
-  litLbl.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;color:#e2e8f0';
-  const litChk = document.createElement('input');
-  litChk.type = 'checkbox';
-  litChk.checked = macros[selMacroId].literal;
-  litLbl.append(litChk, 'Literal Unicode Text (disable {Tag} parsing)');
-  
-  const tagBar = document.createElement('div');
-  tagBar.style.cssText = 'display:flex;gap:4px';
-  [['+ Wait', '{Wait 100}'], ['+ Enter', '{Enter}'], ['+ Ctrl+C', '{Ctrl+C}'], ['+ Click', '{Click}']].forEach(([lbl, snip]) => {
-    const tb = document.createElement('button');
-    tb.type = 'button'; tb.textContent = lbl;
-    tb.style.cssText = 'font-size:11px;padding:3px 7px;background:#334155';
-    tb.disabled = litChk.checked;
-    tb.onclick = () => {
-      ta.value += snip;
-      macros[selMacroId].script = ta.value;
-      updateMeter();
-    };
-    tagBar.appendChild(tb);
-  });
-  ctrlRow.append(litLbl, tagBar);
-  box.appendChild(ctrlRow);
-  
-  const ta = document.createElement('textarea');
-  ta.rows = 4;
-  ta.value = macros[selMacroId].script;
-  ta.placeholder = litChk.checked
-  ? 'Type or paste any ASCII / Unicode text or article verbatim...'
-  : 'Type text or inline tags: Hello{Tab}World{Enter}{Wait 200}{Ctrl+S}';
-  ta.style.cssText = 'width:100%;box-sizing:border-box;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:6px;padding:8px;font-family:monospace;font-size:12px;resize:vertical';
-  
-  const updateMeter = () => {
-    const { used: u } = packAllMacros();
-    const r = 3072 - u;
-    if ($('macroHeapBadge')) {
-      $('macroHeapBadge').textContent = `${u} / 3,072 B (${r} B left)`;
-      $('macroHeapBadge').style.color = r < 128 ? '#f87171' : '#38bdf8';
-    }
-  };
-  
-  litChk.onchange = () => {
-    macros[selMacroId].literal = litChk.checked;
-    renderMacroStudio();
-  };
-  ta.oninput = () => {
-    macros[selMacroId].script = ta.value;
-    updateMeter();
-  };
-  box.appendChild(ta);
-  
-  const applyBtn = document.createElement('button');
-  applyBtn.textContent = 'Apply Macros to Device';
-  applyBtn.style.cssText = 'background:#16a34a;margin-top:8px';
-  applyBtn.onclick = async () => {
-    const { used: u } = packAllMacros();
-    if (u > 3072) { alert('Macro heap exceeds 3,072 bytes! Shorten text before applying.'); return; }
-    await pushAllMacros();
-    renderLayerStudio();
-  };
-  box.appendChild(applyBtn);
-}
-*/
 
 // ==========================================
 // Card 1, Card 2 & Card 3 Controls
@@ -1244,7 +1022,7 @@ async function setBench(on) {
   $('benchBtn').textContent = bench ? 'Esc to exit' : 'Enter';
   if (bench) {
     timer = setInterval(() => tx(OP.TELEM), 250);
-  } else {
+    } else {
     $('telemetryBox').textContent = 'Awaiting Tuning Bench...';
   }
   $('benchBtn').blur(); stepTarget = 'both';
