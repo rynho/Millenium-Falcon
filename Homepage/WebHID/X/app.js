@@ -557,7 +557,7 @@ const bitCount = m => ((m&1)?1:0)+((m&2)?1:0)+((m&4)?1:0)+((m&8)?1:0);
 function fmtAction(r) {
   if (r.actionType === 1) return (MOUSE_BTNS.find(x => x[0] === r.actionCode)?.[1]) || `Mouse (${r.actionCode})`;
   if (r.actionType === 2) return fmtKey(r.actionMod, r.actionCode);
-  if (r.actionType === 3) return `Layer ${r.actionCode}`;
+  if (r.actionType === 3) return `Temp Layer ${r.actionCode}`;
   if (r.actionType === 4) return (MODE_FLAGS.find(x => x[0] === r.actionCode)?.[1]) || `Mode ${r.actionCode}`;
   if (r.actionType === 5) {
     const spd = (r.actionCode > 127) ? (r.actionCode - 256) : r.actionCode;
