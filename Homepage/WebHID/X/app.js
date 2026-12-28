@@ -69,28 +69,38 @@ function refreshSave() {
   });
 }
 
+const isMyTrackball = d =>
+  ((d.vendorId === 0x303A && d.productId === 0x80C2) ||
+   (d.vendorId === 0x256F && d.productId === 0xC635)) &&
+  d.collections.some(c =>
+    c.usagePage === 0xFF00 && c.usage === 0x01 &&
+    c.inputReports.some(r => r.reportId === 6) &&
+    c.outputReports.some(r => r.reportId === 6)
+  );
+
+async function bindDevice(d) {
+  dev = d;
+  if (!dev.opened) await dev.open();
+  dev.oninputreport = onRx;
+  setOnline(true);
+  $('benchBtn').disabled = false;
+  await tx(OP.CFG);
+}
+
+async function teardownDevice(resetDirty = false) {
+  clearInterval(timer); timer = null; bench = false;
+  const oldDev = dev; dev = null;
+  if (oldDev) await oldDev.close().catch(() => {});
+  if (resetDirty) { rulesDirty = false; macrosDirty = false; }
+  setOnline(false);
+}
 
 async function autoConnectSaved(retries = 5, delayMs = 600) {
   for (let i = 0; i < retries; i++) {
-    const saved = await navigator.hid.getDevices();
-    const match = saved.find(d => d.collections.some(c =>
-      c.usagePage === 0xFF00 && c.usage === 0x01 &&
-      c.inputReports.some(r => r.reportId === 6) &&
-      c.outputReports.some(r => r.reportId === 6)
-    ));
+    const match = (await navigator.hid.getDevices()).find(isMyTrackball);
     if (match) {
-      try {
-        dev = match;
-        if (!dev.opened) await dev.open();
-        dev.oninputreport = onRx;
-        setOnline(true);
-        $('benchBtn').disabled = false;
-        await tx(OP.CFG);
-        return true;
-        } catch (e) {
-        // Device still re-enumerating after reboot; retry
-        dev = null;
-      }
+      try { await bindDevice(match); return true; }
+      catch (e) { dev = null; }
     }
     if (i < retries - 1) await new Promise(r => setTimeout(r, delayMs));
   }
@@ -128,44 +138,43 @@ let manualDisconnect = false;
 $('connectBtn').onclick = async () => {
   if (dev?.opened) {
     if (bench) await setBench(false);
-    clearInterval(timer); timer = null; bench = false;
-    const oldDev = dev; dev = null; manualDisconnect = true; setOnline(false);
-    await oldDev.close().catch(() => {});
+    manualDisconnect = true;
+    await teardownDevice();
     return;
   }
-  if (!manualDisconnect && await autoConnectSaved()) return;
-  const devs = await navigator.hid.requestDevice({ filters: [{ usagePage: 0xFF00, usage: 0x01 }] });
+  if (!manualDisconnect && await autoConnectSaved(1, 0)) return;
+  const devs = await navigator.hid.requestDevice({
+    filters: [
+      { vendorId: 0x303A, productId: 0x80C2, usagePage: 0xFF00, usage: 0x01 },
+      { vendorId: 0x256F, productId: 0xC635, usagePage: 0xFF00, usage: 0x01 }
+    ]
+  });
   if (!devs.length) return;
-  const ok = devs[0].collections.some(c => c.usagePage === 0xFF00 && c.usage === 0x01 && c.inputReports.some(r => r.reportId === 6));
-  if (!ok) { alert('Selected device is not Trackball Ace.'); await devs[0].forget(); return; }
-  manualDisconnect = false; dev = devs[0]; await dev.open(); dev.oninputreport = onRx;
-  setOnline(true); $('benchBtn').disabled = false;
-  await tx(OP.CFG);
+  if (!isMyTrackball(devs[0])) {
+    alert('Selected device is not Millenium Falcon X.');
+    await devs[0].forget(); return;
+  }
+  manualDisconnect = false;
+  await bindDevice(devs[0]);
 };
 
 navigator.hid.addEventListener('disconnect', e => {
-  if (dev && e.device === dev) { clearInterval(timer); timer = null; bench = false; dev = null; setOnline(false); }
+  if (dev && e.device === dev) teardownDevice();
 });
 
 if ($('saveBtn')) $('saveBtn').onclick = async () => {
   $('saveBtn').disabled = true;
-  await q;                    // Ensure all staged reports (OP.POLL, etc.) are sent first
-  await tx(OP.SAVE);          // Commit stagedCfg to NVS & reboot
-  await new Promise(r => setTimeout(r, 150)); // Let WebHID flush before tearing down
-  clearInterval(timer); timer = null; bench = false;
-  const oldDev = dev; dev = null;
-  if (oldDev) await oldDev.close().catch(() => {});
-  rulesDirty = false; macrosDirty = false; setOnline(false);
+  await q;
+  await tx(OP.SAVE);
+  await new Promise(r => setTimeout(r, 150));
+  await teardownDevice(true);
   setTimeout(() => autoConnectSaved(6, 700), 1200);
 };
 
 if ($('rebootBtn')) $('rebootBtn').onclick = async () => {
   await q;
   await tx(OP.REBOOT);
-  clearInterval(timer); timer = null; bench = false;
-  const oldDev = dev; dev = null;
-  if (oldDev) await oldDev.close().catch(() => {});
-  rulesDirty = false; macrosDirty = false; setOnline(false);
+  await teardownDevice(true);
   setTimeout(() => autoConnectSaved(5, 600), 1500);
 };
 
@@ -557,7 +566,10 @@ const bitCount = m => ((m&1)?1:0)+((m&2)?1:0)+((m&4)?1:0)+((m&8)?1:0);
 function fmtAction(r) {
   if (r.actionType === 1) return (MOUSE_BTNS.find(x => x[0] === r.actionCode)?.[1]) || `Mouse (${r.actionCode})`;
   if (r.actionType === 2) return fmtKey(r.actionMod, r.actionCode);
-  if (r.actionType === 3) return `Temp Layer ${r.actionCode}`;
+  if (r.actionType === 3) {
+    if (r.lifecycle === 3) return 'One-Shot Layer ' + r.actionCode;
+    return (r.lifecycle === 2 && r.trig1 === 0) ? ('Temp Layer ' + r.actionCode) : ('Layer ' + r.actionCode);
+  }
   if (r.actionType === 4) return (MODE_FLAGS.find(x => x[0] === r.actionCode)?.[1]) || `Mode ${r.actionCode}`;
   if (r.actionType === 5) {
     const spd = (r.actionCode > 127) ? (r.actionCode - 256) : r.actionCode;
@@ -726,16 +738,18 @@ function renderLayerStudio() {
   function rebuildActOptions() {
     const prevAct = +actSel.value || 1;
     const isHoldAllAxes = (+lifeSel.value === 2 && +t1Sel.value === 5);
+    const isToggle = (+lifeSel.value === 1);
     actSel.innerHTML = '';
     ACT_NAMES.slice(1).forEach((n, i) => {
       const val = i + 1;
+      if (val === 3 && isToggle) return;      // Layer is not valid for Toggle lifecycle
       if (val === 4 && !isHoldAllAxes) return; // Mode Flag only shown when Hold + Ball (All Axes)
       const o = document.createElement('option'); o.value = val; o.textContent = n; actSel.appendChild(o);
     });
     if ([...actSel.options].some(o => +o.value === prevAct)) actSel.value = String(prevAct);
     refreshActionTarget();
   }
-  
+
   function refreshBuilderState() {
     const p = patSel.value;
     const prevM = +modSel.value;
@@ -893,7 +907,10 @@ function renderLayerStudio() {
       rules = rules.filter(r => r !== conflict);
     }
     if (editingRule) { Object.assign(editingRule, cand); editingRule = null; }
-    else { if (rules.length >= 128) return; rules.push(cand); }
+    else {
+      if (rules.length >= 128) {alert('Maximum 128 rules reached.'); return; }
+      rules.push(cand);
+    }
     pushAllRules(); renderLayerStudio();
   };
   foot.appendChild(addBtn);
@@ -1095,6 +1112,6 @@ window.addEventListener('keydown', e => {
     tx(OP.LED, [cfg.la, cfg.lb]); syncUi(); refreshSave();
   }
 });
-syncUi(); setOnline(false); autoConnectSaved();
+syncUi(); setOnline(false); autoConnectSaved(1, 0);
 $('telemetryBox').style.cssText = 'white-space:pre-line;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:10px 12px;margin-bottom:12px;font-family:monospace;font-size:13px;line-height:1.5;color:#38bdf8';
 refreshSave();
