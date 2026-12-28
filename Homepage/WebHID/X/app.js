@@ -1013,8 +1013,22 @@ function renderDofMatrix() {
   rSel.onchange = commitRing; rInvChk.onchange = commitRing; rRng.oninput = commitRing;
   rRow.append(rSel, rInvLbl, rRngWrap); box.appendChild(rRow);
 }
-const scanKey = e => e.code === 'Space' ? 44 : e.code === 'Enter' ? 40 : e.code === 'Tab' ? 43 :
-e.code.startsWith('Key') ? e.code.charCodeAt(3) - 61 : e.code.startsWith('Digit') ? (e.code === 'Digit0' ? 39 : +e.code[5] + 29) : 0;
+
+const scanKey = e => {
+  const map = {
+    Space: 44, Enter: 40, NumpadEnter: 40, Escape: 41, Backspace: 42, Tab: 43,
+    Insert: 73, Home: 74, PageUp: 75, Delete: 76, End: 77, PageDown: 78,
+    ArrowRight: 79, ArrowLeft: 80, ArrowDown: 81, ArrowUp: 82
+  };
+  if (map[e.code]) return map[e.code];
+  if (/^F([1-9]|1[0-2])$/.test(e.code)) return 57 + parseInt(e.code.slice(1), 10);
+  if (e.code.startsWith('Key')) return e.code.charCodeAt(3) - 61;
+  if (e.code.startsWith('Digit')) return e.code === 'Digit0' ? 39 : (+e.code[5] + 29);
+  return 0;
+};
+
+// const scanKey = e => e.code === 'Space' ? 44 : e.code === 'Enter' ? 40 : e.code === 'Tab' ? 43 : e.code.startsWith('Key') ? e.code.charCodeAt(3) - 61 : e.code.startsWith('Digit') ? (e.code === 'Digit0' ? 39 : +e.code[5] + 29) : 0;
+
 const g4 = mkGrid($('ledControls'), 2);
 mkRng(g4, 'la', 'Sensor A IR LED (1-25)', 1, 25, v => { cfg.la = v; tx(OP.LED, [cfg.la, cfg.lb]); });
 mkRng(g4, 'lb', 'Sensor B IR LED (1-25)', 1, 25, v => { cfg.lb = v; tx(OP.LED, [cfg.la, cfg.lb]); });
@@ -1030,6 +1044,7 @@ async function setBench(on) {
   $('benchBtn').blur(); stepTarget = 'both';
 }
 $('benchBtn').onclick = () => setBench(!bench);
+
 function renderTelem(d) {
   const b = $('telemetryBox');
   b.style.cssText = 'white-space:pre-line;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:10px 12px;margin-bottom:12px;font-family:monospace;font-size:13px;line-height:1.5;color:#38bdf8';
@@ -1041,7 +1056,14 @@ function renderTelem(d) {
 }
 function fmtKey(m, k) {
   if (!m && !k) return 'Click to record...';
-  return [m&1?'Ctrl':'', m&2?'Shift':'', m&4?'Alt':'', m&8?'Win':'', k?'0x'+k.toString(16).toUpperCase().padStart(2,'0'):''].filter(Boolean).join(' + ');
+  return [
+    m&1?'Ctrl':'',
+    m&2?'Shift':'',
+    m&4?'Alt':'',
+    m&8?'Win':'',
+    k ? hidToName(k) : ''
+//  k?'0x'+k.toString(16).toUpperCase().padStart(2,'0'):'' // prints scancode
+  ].filter(Boolean).join(' + ');
 }
 function syncUi() {
   if (!dev?.opened) return;
