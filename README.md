@@ -3,11 +3,27 @@ A wired, configurable trackball with dual optical sensors, a dedicated scroll ri
 
 <img width="631" height="426" alt="Millenium Falcon" src="https://github.com/user-attachments/assets/92c85410-1cc7-4a62-a5aa-11267ed08af2" />
 
-
-
-
-
-
+# Comparison with a few balls I own
+| | Millinium Falcon | Elecom Deft | Kensington Orbit with Scroll Ring | Kensington SlimBlade | Logitech MX Ergo |
+|-|-|-|-|-|-|
+| Type | Finger Ball | Finger Ball | Finger Ball | Finger Ball | Thumb Ball |
+| Connection | Wired | Wireless | Wired | Wired | Wireless |
+| Ball Size (Φ mm)| 56 | 34 | 40 | 55 | 34 |
+| DPI | 600-3400 | 750/1500 | 400 | 400 | 512-2048 |
+| Polling Rate (Hz) | 125/1000 | 125 | 125 | 125 | 125 |
+| Launch time | 2026 | 2015 | 2009 | 2009 | 2017 |
+| Button | 4 | 10 | 2 | 4 | 8 |
+| Twist Scroll | Yes | No | No | Yes | No |
+| Dedicated Scroll | Ring | Wheel | Ring | No | Wheel |
+| Precision Scroll | Yes | No | No | No | No |
+| Horizontal Scroll | Configurable | Tilt | No | No | Tilt |
+| 6DOF | Yes | No | No | No | No |
+| Ergonomic | ***** | **** | **** | *** | **** |
+| Comfortable | ***** | *** | **** | *** | ** (thumb pain, maybe personal issue) |
+| Smoothness/ Stiction/ Rolling Friction | 
+| Size | Huge | Big | Big | Big | Big |
+| Driverless Config | Fully | DPI | No | No | Precision/ Multi connection |
+| Driver Config | N/A | TBC | TBC | Button/ Combo remap, Sensitivity | TBC |
 
 
 ## License
