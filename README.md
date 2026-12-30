@@ -20,7 +20,7 @@ A wired, configurable trackball with dual optical sensors, a dedicated scroll ri
 | 6DOF | Yes | No | No | No | No |
 | Ergonomic | ***** | **** | **** | *** | **** |
 | Comfortable | ***** | *** | **** | *** | ** (thumb pain, maybe personal issue) |
-| Smoothness/ Stiction/ Rolling Friction | 
+| Stiction/Rolling Friction | Good/Good | Bad/Good | Great/Great | Great/Great | Good/Good | 
 | Size | Huge | Big | Big | Big | Big |
 | Driverless Config | Fully | DPI | No | No | Precision/ Multi connection |
 | Driver Config | N/A | TBC | TBC | Button/ Combo remap, Sensitivity | TBC |
