@@ -1,7 +1,12 @@
 # [Millenium Falcon](https://rynho.github.io/Millenium-Falcon)
 A wired, configurable trackball with dual optical sensors, a dedicated scroll ring, twist scrolling, four MX-style buttons, and optional 6-axis navigation.
 
-<img width="631" height="426" alt="Millenium Falcon" src="https://github.com/user-attachments/assets/92c85410-1cc7-4a62-a5aa-11267ed08af2" />
+<img width="800" alt="C063-Millenium Falcon Finish" src="https://github.com/user-attachments/assets/aa0fd4ac-10aa-4846-85c6-8515b92b37ca" />
+<!-- <img width="631" height="426" alt="Millenium Falcon" src="https://github.com/user-attachments/assets/92c85410-1cc7-4a62-a5aa-11267ed08af2" /> -->
+
+- Product Manual: https://rynho.github.io/Millenium-Falcon/Manual/
+- Assembly Instruction: https://rynho.github.io/Millenium-Falcon/Assembly/
+
 
 # Comparison with a few balls I own
 | | Millinium Falcon | Elecom Deft | Kensington Orbit with Scroll Ring | Kensington SlimBlade | Logitech MX Ergo |
