@@ -18,8 +18,8 @@ A wired, configurable trackball with dual optical sensors, a dedicated scroll ri
 | Precision Scroll | Yes | No | No | No | No |
 | Horizontal Scroll | Configurable | Tilt | No | No | Tilt |
 | 6DOF | Yes | No | No | No | No |
-| Ergonomic | ***** | **** | **** | *** | **** |
-| Comfortable | ***** | *** | **** | *** | ** (thumb pain, maybe personal issue) |
+| Ergonomic | Great | Good | Good | Okay | Good |
+| Comfort | Great | Okay | Good | Okay | Bad (thumb pain, maybe personal issue) |
 | Stiction/Rolling Friction | Good/Good | Bad/Good | Great/Great | Great/Great | Good/Good | 
 | Size | Huge | Big | Big | Big | Big |
 | Driverless Config | Fully | DPI | No | No | Precision/ Multi connection |
