@@ -98,7 +98,9 @@ void setup() {
 
   bool okA = bootSensor(CS_A, SDIO_A, "Sensor A (East)");
   bool okB = bootSensor(CS_B, SDIO_B, "Sensor B (West)");
-  if (!okA || !okB) {
+  if (okA && okB) {
+    Serial.println("[SUCCESS] Sensors are initialized.");
+  } else {  
     Serial.println("[HALT] Sensor ID check failed.");
     while (1) delay(100);
   }
