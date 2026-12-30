@@ -40,7 +40,8 @@
 | 28 | Tweezers | help for soldering and organize wires |
 
 
-## IAS Sensor Board (PAW3805ek-cjv1 x2)
+## Detail of Key Parts
+#### IAS Sensor Board (PAW3805ek-cjv1 x2)
 <img src="PAW3805ek-cjv1.jpg" alt="PAW3805ek-cjv1" width="200">
 
 | Item | Length/ from left (mm) | Width/ from bottom (mm) |
@@ -53,45 +54,44 @@
 | Lens lip | 14 | 9 |
 | Lens neck | 11.5 | 6 |
 
-## Optical Encoder (x2)
+#### Optical Encoder (x2)
 <img src="Optical Interrupter_3.3-5V_LM393.jpg" alt="Optical Interrupter" width="200">
-
 - Dual channel quadrature encoder consists of two individual optical interrupters
 - VCC: 3.3-5V; D0: output.  A0 is no use.
 
-## MCU Board (ESP32-S2 Mini)
+#### MCU Board (ESP32-S2 Mini)
 <img src="ESP32-S2 Mini.jpg" alt="MCU" width="200">
 
-## Static Bearing (3 mm Si3N4 x3)
+#### Static Bearing (3 mm Si3N4 x3)
 <img src="3mm_Si3N4.jpg" alt="Bearing" width="100">
 
-## Scroll Ring Bearing (3x1 mm PTFE Tube)
+#### Scroll Ring Bearing (3x1 mm PTFE Tube)
 <img src="PTFE Tube.jpg" alt="Scroll Bearing" width="200">
 
-## Ball (Billiard Cue Ball)
+#### Ball (Billiard Cue Ball)
 <img src="57.2mm Ball.jpg" alt="Ball" width="200">
 - A bit undersized, measures 56.4mm, though consistent in different dimensions.
 
-## Button Socket (MX Hot-Swappable Socket x4)
+#### Button Socket (MX Hot-Swappable Socket x4)
 <img src="socket.jpg" alt="Socket" width="200">
 
-## Button Switch (MX Keyboard Switch x4)
+#### Button Switch (MX Keyboard Switch x4)
 <img src="switch.jpg" alt="Button" width="200">
 
-## Heat-insert Nut (M4 OD: 5mm Length: 3mm x5)
+#### Heat-insert Nut (M4 OD: 5mm Length: 3mm x5)
 <img src="M4xOD5x3 Nut Insert.jpg" alt="Nut Insert" width="200">
 
-## Screw (M4x6mm x5)
+#### Screw (M4x6mm x5)
 <img src="M4x6 Screw.jpg" alt="Screw" width="200">
 
 <!--
-## xx
+#### xx
 <img src="xx.jpg" alt="xx" width="200">
 
-## xx
+#### xx
 <img src="xx.jpg" alt="xx" width="200">
 
-## xx
+#### xx
 <img src="xx.jpg" alt="xx" width="200">
 -->
 
