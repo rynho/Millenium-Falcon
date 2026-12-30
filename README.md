@@ -14,7 +14,7 @@ A wired, configurable trackball with dual optical sensors, a dedicated scroll ri
 | Launch time | 2026 | 2015 | 2009 | 2009 | 2017 |
 | Button | 4 | 10🏆 | 2 | 4 | 8 |
 | Switch Replace | Easy🏆 | Hard | Okay | Hard | Hard |
-| Twist Scroll | Good🏆 | No | No | Okay<br> (easily bleed to cursor move) | No |
+| Twist Scroll | Good🏆 | No | No | Okay<br> (leak to cursor move) | No |
 | Dedicated Scroll | Ring | Wheel | Ring | No | Wheel |
 | Precision Scroll | Yes🏆 | No | No | No | No |
 | Horizontal Scroll | Configurable | Tilt | No | No | Tilt |
