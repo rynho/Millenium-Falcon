@@ -7,17 +7,17 @@ A wired, configurable trackball with dual optical sensors, a dedicated scroll ri
 - [Assembly Instruction](https://rynho.github.io/Millenium-Falcon/Assembly/)
 
 # Where to Start
-1. Prepare the Plastic Parts
+## 1. Prepare the Plastic Parts
    Download the 3D model from [here](https://github.com/rynho/Millenium-Falcon/tree/main/3D%20Model), and print the plastic parts. You have two options:
    - Download the [3MF](https://github.com/rynho/Millenium-Falcon/blob/main/3D%20Model/BroD%20Trackball_Centauri%202.3mf) model, which contains all parts, and fine tuned (by part) for Rapid PLA+ on Elegoo Centauri 2 printer.
    - Download individual parts in [STL](https://github.com/rynho/Millenium-Falcon/tree/main/3D%20Model/STL).
    - Create Issues Report if you find any part requires some tweak.
 
-2. Prepare Other Parts
+## 2. Prepare Other Parts
    - Acquire the other parts and tools according to the BOM [here](https://github.com/rynho/Millenium-Falcon/blob/main/BOM/readme.md).
    - Create Issue Report if you find any critical part missing.
 
-3. Set Up Arduino IDE and Test MCU Board
+## 3. Set Up Arduino IDE and Test MCU Board
 
    I have built the firmware using Arduino IDE (successfully compiled in version 2.3.2) with ESP32 Board Package (v4.0.0). Below are for Windows, if you use other systems, please find similar settings.
    - Install ESP32 Board Package
@@ -36,11 +36,11 @@ A wired, configurable trackball with dual optical sensors, a dedicated scroll ri
      2. Click Upload (right arrow button on top) to compile and flash the code;
      3. Check the on-board LED is blinking, which indicates you have a good board, and successfully configured the Arduino IDE for programing ESP32.
 
-4. Assembly
+## 4. Assembly
    - Following the [Assembly Instruction](https://rynho.github.io/Millenium-Falcon/Assembly/) to assemble the device.
    - Do **NOT** connect the MCU before you test and wipe it.  While the testing sketch should be safe, other wrong sketches flashed in MCU might damage other parts.
 
-5. Flash the Firmware
+## 5. Flash the Firmware
    - In [Firmware folder](https://github.com/rynho/Millenium-Falcon/tree/main/Firmware), you can find a few different sketches.
    - This [document](https://github.com/rynho/Millenium-Falcon/blob/main/Firmware/readme.md) explains the different firmwares.
    - Before connecting Millenium Falcon to PC, confirm again the MCU pins are connected to other parts accurately, especially the power pins. A mistake in connection may permanently damage MCU or other parts.
@@ -55,7 +55,7 @@ A wired, configurable trackball with dual optical sensors, a dedicated scroll ri
    - Open the Serial Monitor, then upload the sketch.
    - If everything goes well, you should have the right firmware flashed. The Serial Monitor should print some strings with "[SUCCESS]" wording to indicate you properly flashed the firmware, and the device can be used now.
 
-6. Configuration
+## 6. Configuration
    - If you flashed the advanced firmware (Millenium_Falcon), launch the [Hangar Bay](https://rynho.github.io/Millenium-Falcon/WebHID/), and connect to your device to start configuration.
    - Alternatively, you can download the "index.html" and "app.js" from [here](https://github.com/rynho/Millenium-Falcon/tree/main/Homepage/WebHID), and use a light-weight HTTP Server app to host the configuration page locally.
    - There's no host application needed to be installed for any advanced feature to function.
@@ -84,8 +84,7 @@ A wired, configurable trackball with dual optical sensors, a dedicated scroll ri
 | Driver Config | N/A | TBC | TBC | Button/ Combo remap, Sensitivity | TBC |
 
 
-## License
-
+# License
 - **Hardware, 3D Models, BOM & Docs:** [CC BY-NC-SA 4.0](https://creativecommons.org) — Free to build, modify, and share for **personal, non-commercial use** with attribution.
 - **Firmware & WebHID Configurator:** [PolyForm Noncommercial 1.0.0](https://polyformproject.org) — Free to use and modify for **non-commercial purposes**.
 
