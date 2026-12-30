@@ -21,7 +21,7 @@ While the overall assembly instruction is available [here](https://rynho.github.
    - Upper Left  (D, Forward/Back Macro): GPIO 39
 
 ## Firmware Editions 
-### 1. Trackball_Basic.ino
+### 1. Trackball_Basic.ino (USB CDC on Boot: Enabled)
 This is the first working firmware, implemented:
  - Dual sensor cursor motion
  - Twist precision scroll
@@ -35,10 +35,10 @@ All sensor registers using default value:
 
 This firmware using the sensors' standard register read for motion reporting.
 
-### 2. Sensor_Tuning.ino
+### 2. Sensor_Tuning.ino (USB CDC on Boot: Enabled)
 This sketch is to monitor the sensor telemetry (framerate, image quality, shutter speed/exposure and overflow) over serial interface and allows tuning the IR LED current to best suit your implementation.  The main factor affecting the LED current are distance between ball surface and sensor mounting point, as well as the ball's surface color and smoothness. Be aware that this firmware does not implementing any mouse function that would not disturb the OS interaction - in another word, you need another mouse to work with this.
 
-### 3. Trackball_QB
+### 3. Trackball_QB (USB CDC on Boot: Enabled)
 This is the improved firmware, implemented below in addition to Basic:
  - Still 1,000 CPI per sensor (1400 DPI), and 125Hz polling rate.
  - Still hardcoded button functions.
@@ -49,7 +49,7 @@ This is the improved firmware, implemented below in addition to Basic:
 
 This firmware hardcoded all parameters, though you can tweak and reflash.
 
-### 4. Millenium Falcon
+### 4. Millenium Falcon (USB CDC on Boot: Disabled)
 The professional level firmware.
 - [Product Page](https://rynho.github.io/Millenium-Falcon/)
 - [User Manual](https://rynho.github.io/Millenium-Falcon/Manual/)
@@ -57,6 +57,7 @@ The professional level firmware.
 
 Key features:
 - Native precession trackball + 6DOF multi-axis manipulator on CAD apps such as Blender and Fusion
+- Two 6DOF modes (Standard vs SpaceMouse) for improving compatibility
 - Geometrically calculated motion reporting corresponding 1:1 to the real rotation of the ball
 - Configurable CPI 400 - 2400 (equivalent DPI 600 - 3400)
 - Configurable Polling Rate 125 / 1000 Hz
